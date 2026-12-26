@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Crown of Equilibrium</title>
+<meta name="description" content="A fantasy adventure that teaches game theory. Works offline.">
+<meta name="theme-color" content="#1d1430">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Equilibrium">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="app" data-mode="title">
+  <div id="stage"><canvas id="screen" aria-hidden="true"></canvas>
+    <div id="foeBar" hidden><b id="foeName"></b><span id="foeHp" role="img"></span><span id="shield" role="img"></span></div>
+    <div id="hearts" hidden role="img"></div>
+    <button id="leaveBtn" class="small" hidden>Leave</button>
+  </div>
+  <header id="hud" hidden><button id="menuBtn" class="small">Menu</button><p id="goal"></p></header>
+  <div id="controls" hidden><div id="pad" aria-hidden="true"><i></i></div><button id="act" aria-label="Talk or look">Act</button></div>
+  <main id="battle" hidden></main>
+  <div id="layer"></div>
+  <button id="noteBtn" class="small" hidden>Note</button>
+  <div id="noteLayer" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<noscript>This game needs JavaScript switched on.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
