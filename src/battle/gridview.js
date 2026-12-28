@@ -1,4 +1,4 @@
-// Shows a payoff grid. First number = Row, second number = Col, exactly as in the textbook.
+// Shows a payoff grid. First number = Row, second number = Col.
 import { el, esc } from '../engine/ui.js';
 
 export const num = n => (n < 0 ? '\u2212' + Math.abs(n) : String(n));
@@ -32,6 +32,31 @@ export function gridView(g, opt = {}) {
     });
     body.append(tr);
   });
-  if (caption) t.append(el('caption', '', g.single ? `Each number is what ${who[0] === 'You' ? 'you win' : esc(who[0].replace(/^The /, 'the ')) + ' wins'} and ${esc(who[1])} loses.${g.unit ? ' ' + esc(g.unit) : ''}` : `<span class="rp">First number</span> = ${esc(who[0])}. <span class="cp">Second number</span> = ${esc(who[1])}.${g.unit ? ' ' + esc(g.unit) : ''}`));
+  if (caption) t.append(el('caption', '', g.note ? esc(g.note) : g.single ? `Each number is what ${who[0] === 'You' ? 'you win' : esc(who[0].replace(/^The /, 'the ')) + ' wins'} and ${esc(who[1])} loses.${g.unit ? ' ' + esc(g.unit) : ''}` : `<span class="rp">First number</span> = ${esc(who[0])}. <span class="cp">Second number</span> = ${esc(who[1])}.${g.unit ? ' ' + esc(g.unit) : ''}`));
   return box;
+}
+
+/** Several small grids side by side, each with its own heading: [[title, grid, view], ...]. */
+export function pairs(list) { const w = el('div', 'pairs'); for (const [t, g, v] of list) { const d = el('div'); d.append(el('h3', '', esc(t)), gridView(g, v)); w.append(d); } return w; }
+
+/**
+ * Three players: two tables, one for each choice of the third. Every player keeps one color throughout.
+ * live: options not yet crossed out.  hot: { player, at: ['000', '100'] } lights up that player's number in those boxes.  mark: '101' frames a box.
+ */
+export function threeView(t, { live = t.opts.map(() => [0, 1]), hot, mark, on, last, full } = {}) { // full: write each player's name beside their choices.  on(key) makes every box a button; last: endings to mark as "can last"
+  const w = el('div', 'three' + (full ? ' full' : '')), said = (i, o) => esc(full ? `${t.who[i]}: ${o}` : o), cls = ['p1', 'p2', 'p3'];
+  for (const k of [0, 1]) {
+    const d = el('div', live[2].includes(k) ? '' : 'cold'), tb = el('table', 'grid'); d.append(el('h3', '', `${esc(t.who[2])}: ${esc(t.opts[2][k])}`));
+    tb.innerHTML = `<thead><tr><td style="background:none;border:0"></td>${t.opts[1].map((o, j) => `<th class="ch ${live[1].includes(j) ? '' : 'off'}">${said(1, o)}</th>`).join('')}</tr></thead><tbody>${t.opts[0].map((o, i) => `<tr><th class="rh ${live[0].includes(i) ? '' : 'off'}">${said(0, o)}</th>${[0, 1].map(j => { const key = `${i}${j}${k}`; const inside = t.pay[key].map((n, q) => `<span class="${cls[q]} ${hot?.player === q && hot.at.includes(key) ? 'hot' : ''}">${num(n)}</span>`).join(', ') + (last?.includes(key) ? '<span class="tag">can last</span>' : ''); return `<td class="${live[0].includes(i) && live[1].includes(j) ? '' : 'off'} ${mark === key ? 'pick' : ''} ${last?.includes(key) ? 'look' : ''}">${on ? `<button type="button" data-key="${key}">${inside}</button>` : inside}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+    d.append(tb); w.append(d);
+  }
+  if (on) for (const b of w.querySelectorAll('[data-key]')) b.onclick = () => on(b.dataset.key);
+  const box = el('div', 'threebox'); box.append(w, el('p', 'note', t.who.map((n, q) => `<span class="${cls[q]}">${['First', 'Second', 'Third'][q]} number</span> = ${esc(n)}, who chooses ${['the row', 'the column', 'the table'][q]}`).join('. ') + '.')); return box;
+}
+/** A finished game of taking turns, written out move by move. */
+export function turnsView(t) {
+  const w = el('div', 'turns'), show = ([a, b]) => `<span class="rp">${num(a)}</span>, <span class="cp">${num(b)}</span>`;
+  t.nodes.forEach((n, i) => { const d = el('div', 'node'); d.append(el('b', '', String(i + 1)), el('span', '', `${esc(t.who[n.p])} moves. Take it: ${show(n.stop)}`), el('span', 'note', '')); w.append(d); });
+  const e = el('div', 'node end'); e.append(el('b', '', '\u2691'), el('span', '', `If nobody takes it: ${show(t.end)}`)); w.append(e);
+  const box = el('div'); box.append(w, el('p', 'note', `<span class="rp">First number</span> = ${esc(t.who[0])}. <span class="cp">Second number</span> = ${esc(t.who[1])}.`)); return box;
 }

@@ -101,6 +101,10 @@ function arrive() {
   if (t) { world.path = []; world.onArrive = null; releaseAll(); hooks.run(() => t.step(t)); }
 }
 
+/** Once the fine is in force, the foundries stop dumping and the brown water clears. */
+const riverClean = () => world.id === 'river' && !!state.flags.sealRiver;
+export const placeName = () => (riverClean() ? 'The Clear River' : world.map?.name || 'Title');
+
 /* ---------- drawing ---------- */
 export const cam = { x: 0, y: 0 };
 export function draw(g, W, H) {
@@ -108,13 +112,13 @@ export function draw(g, W, H) {
   const mw = m.w * TILE, mh = m.h * TILE, f = Math.floor(world.time / 260);
   cam.x = mw <= W ? (mw - W) / 2 : Math.max(0, Math.min(mw - W, h.px + 8 - W / 2));
   cam.y = mh <= H ? (mh - H) / 2 : Math.max(0, Math.min(mh - H, h.py + 8 - H / 2));
-  g.fillStyle = m.dark || world.id === 'overlook' ? '#0d0918' : '#2a5a38'; g.fillRect(0, 0, W, H);
-  if (world.id === 'overlook') for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) g.drawImage(tile('x', (x * 7 + y * 3) / 16 % 7, f >> 2), x, y);
+  g.fillStyle = m.dark || world.map.music === 'star' ? '#0d0918' : '#2a5a38'; g.fillRect(0, 0, W, H);
+  if (world.map.music === 'star') for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) g.drawImage(tile('x', (x * 7 + y * 3) / 16 % 7, f >> 2), x, y);
   g.save(); g.translate(-cam.x, -cam.y);
   const x0 = Math.max(0, Math.floor(cam.x / TILE)), x1 = Math.min(m.w - 1, Math.ceil((cam.x + W) / TILE)), y0 = Math.max(0, Math.floor(cam.y / TILE)), y1 = Math.min(m.h - 1, Math.ceil((cam.y + H) / TILE) + 1);
-  const tall = [];
+  const tall = [], clean = riverClean();
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const c = m.rows[y][x]; g.drawImage(tile(c, (x * 7 + y * 13) % 5, ANIMATED.has(c) ? f + (c === 't' ? x : 0) : 0), x * TILE, y * TILE);
+    const c = clean && m.rows[y][x] === 'k' ? '~' : m.rows[y][x]; g.drawImage(tile(c, (x * 7 + y * 13) % 5, ANIMATED.has(c) ? f + (c === 't' ? x : 0) : 0), x * TILE, y * TILE);
     if (c === 'T') tall.push({ y: y * TILE + 16, img: tree(x * 3 + y), dx: x * TILE - 2, dy: y * TILE - 12 });
     if (c === 'p') tall.push({ y: y * TILE + 16, img: pillar(), dx: x * TILE, dy: y * TILE - 10 });
   }

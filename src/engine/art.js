@@ -73,11 +73,13 @@ const PAINT = {
 function house(g) { px(g, 0, 0, '#e8d3a8', 16, 16); px(g, 0, 0, '#c9ae7d', 16, 2); px(g, 0, 14, '#8f8aa0', 16, 2); px(g, 0, 0, '#7d4c28', 1, 16); px(g, 15, 0, '#7d4c28', 1, 16); }
 
 const UNDER = { f: '.', b: ':', p: '_', T: '.' };
-export const ANIMATED = new Set(['~', 'k', 't', 'x', 'q', 'W']);
+/** Moving tiles, with how many different pictures each one needs before it repeats. */
+export const ANIMATED = new Map([['~', 8], ['k', 8], ['W', 8], ['t', 3], ['x', 4], ['q', 4]]);
 const tiles = new Map();
 /** A few variants of each tile so that the ground never looks stamped. */
 export function tile(ch, variant, frame = 0) {
-  const k = ch + variant + '|' + (ANIMATED.has(ch) ? frame : 0);
+  frame = ANIMATED.has(ch) ? frame % ANIMATED.get(ch) : 0; // without this, every tick would keep a new picture forever, and phones run out of room
+  const k = ch + variant + '|' + frame;
   if (tiles.has(k)) return tiles.get(k);
   const [c, g] = canvas(16, 16), r = rng(ch.charCodeAt(0) * 977 + variant * 31);
   (PAINT[UNDER[ch] || ch] || PAINT.v)(g, r, frame);
@@ -125,6 +127,7 @@ export const PROPS = {
   case: (f, o) => prop('case' + o.icon, 16, 24, g => { px(g, 2, 14, '#7a5230', 12, 9); px(g, 2, 14, '#a87245', 12, 2); px(g, 3, 2, '#5f8fc4', 10, 12); px(g, 4, 3, '#9fd3ee', 8, 10); ({ scales: () => { px(g, 7, 4, '#d9a83e', 2, 9); px(g, 4, 6, '#d9a83e', 8, 1); }, glass: () => { px(g, 5, 4, '#d9a83e', 6, 1); px(g, 6, 5, '#fff', 4, 2); px(g, 7, 7, '#ffd35c', 2, 2); px(g, 6, 9, '#fff', 4, 2); px(g, 5, 11, '#d9a83e', 6, 1); }, moth: () => { px(g, 4, 5, '#8a63d2', 3, 5); px(g, 9, 5, '#8a63d2', 3, 5); px(g, 7, 4, '#3a2f4a', 2, 8); }, wheel: () => { blob(g, 8, 8, 4, 4, ['#d9a86a', '#a87245', '#6a4424']); px(g, 7, 7, '#ffe9a3', 2, 2); } }[o.icon])(); outline(g, 16, 24); }),
   slab: (f, o) => prop('slab' + o.mark, 16, 22, g => { px(g, 2, 3, '#8d88a8', 12, 18); px(g, 2, 3, '#b3aecb', 12, 2); px(g, 12, 5, '#6b6685', 2, 16); tinyText(g, o.mark, 6, 9, o.lit ? '#ffd35c' : '#2b2540'); outline(g, 16, 22); }),
   pot: () => prop('pot', 16, 16, g => { blob(g, 8, 10, 6, 5, ['#6b6685', '#4d4668', '#2b2540']); px(g, 3, 5, '#8d88a8', 10, 2); for (const x of [5, 7, 9]) px(g, x, 4, '#ffd35c', 2, 2); outline(g, 16, 16); }),
+  board: (f, o) => prop('board' + o.lit, 48, 30, g => { px(g, 2, 22, '#5f3b20', 4, 8); px(g, 42, 22, '#5f3b20', 4, 8); px(g, 0, 1, '#7a5230', 48, 23); px(g, 0, 1, '#a87245', 48, 2); px(g, 3, 5, '#1b1338', 42, 16); for (let i = 0; i < 6; i++) { const x = 5 + i * 7, on = i < o.lit; px(g, x, 9, on ? '#e0b95f' : '#3a2c6b', 5, 8); px(g, x + 1, 10, on ? '#fff6c9' : '#4a3a84', 3, 4); } outline(g, 48, 30); }),
   dice: () => prop('dice', 16, 16, g => { px(g, 2, 3, '#fff', 8, 8); px(g, 4, 5, INK, 1, 1); px(g, 7, 8, INK, 1, 1); px(g, 8, 8, '#e6d9ff', 7, 7); px(g, 11, 11, INK, 1, 1); outline(g, 16, 16); }),
   big: (f, o) => prop('big' + o.foe, 32, 32, g => g.drawImage(foe(o.foe), 0, 0, 32, 32)),
   mirror: () => prop('mirror', 20, 28, g => { blob(g, 10, 13, 8, 11, ['#ffe9a3', '#d9a83e', '#8f6a1e']); blob(g, 10, 13, 6, 9, ['#e8fbff', '#9fd3ee', '#5f8fc4']); px(g, 7, 8, '#ffffff', 1, 5); px(g, 5, 24, '#8f6a1e', 10, 2); outline(g, 20, 28); }),
@@ -204,6 +207,10 @@ export const PEOPLE = {
   nock: { h: '#e6e1f2', t: '#8a63d2', c: '#5b3f96', s: '#f1c39a', beard: true },
   wren: { h: '#7a4a28', t: '#d9a83e', c: '#a87245', s: '#f1c39a' }, ash: { h: '#4a4a5a', t: '#5f8f4a', c: '#3f6f34', s: '#c48a62' }, sorrel: { h: '#b5532a', t: '#6a9a8a', c: '#f6ead0', s: '#d9a27a' },
   ottoline: { h: '#c9c6d9', t: '#a5304f', c: '#5f2449', s: '#b87a52', hat: 'cap' }, sable: { h: '#1d1430', t: '#3a3352', c: '#a5304f', s: '#c48a62' }, fenn: { h: '#5f8f4a', t: '#ffd35c', c: '#a87245', s: '#f1c39a' },
+  aldith: { h: '#8a8a94', t: '#2f4f6a', c: '#ffd35c', s: '#c48a62', hat: 'cap' }, posy: { h: '#ff9d5c', t: '#69b157', c: '#f6ead0', s: '#f1c39a' }, jory: { h: '#4a2c18', t: '#d9a83e', c: '#a5402f', s: '#8a5a3a' }, olwen: { h: '#2d2440', t: '#8f4fc9', c: '#ffd35c', s: '#d9a27a' },
+  tobias: { h: '#e6e1f2', t: '#5f3b20', c: '#c9bfa3', s: '#f1c39a', beard: true }, kell: { h: '#5f2449', t: '#3f6f34', c: '#d9d2b0', s: '#8a5a3a', hat: 'hood' }, dunstan: { h: '#5a5573', t: '#4a4a5a', c: '#8a8a94', s: '#f1c39a', beard: true }, wilma: { h: '#d9543f', t: '#e0607a', c: '#ffd35c', s: '#d9a27a' }, ansel: { h: '#c9c1a8', t: '#f6ead0', c: '#a87245', s: '#8a5a3a' },
+  iris: { h: '#c9c6d9', t: '#3f8f8a', c: '#b9e0f2', s: '#b87a52', hat: 'hood' }, mott: { h: '#c9c1a8', t: '#7a6a4a', c: '#f6ead0', s: '#f1c39a', hat: 'cap' }, pia: { h: '#d9a83e', t: '#c9405f', c: '#ffd35c', s: '#c48a62' }, grete: { h: '#2d2440', t: '#e6e1f2', c: '#3f7fc4', s: '#f1c39a' },
+  linus: { h: '#e6e1f2', t: '#4a6f34', c: '#9fd3ee', s: '#8a5a3a', beard: true }, odo: { h: '#5a3a22', t: '#8f4fc9', c: '#e0b84c', s: '#d9a27a', hat: 'cap' }, ysolde: { h: '#f1ead6', t: '#2d2440', c: '#c9c6d9', s: '#8a5a3a' },
   hale: { h: '#8a8a94', t: '#5f6a8f', c: '#a5304f', s: '#f1c39a', beard: true }, vey: { h: '#2d2440', t: '#5f6a4a', c: '#3f7fc4', s: '#8a5a3a' },
   harl: { h: '#5a3a22', t: '#5f7a3a', c: '#a87245', s: '#d9a27a', beard: true }, ivo: { h: '#d9b48a', t: '#7a5a3a', c: '#5f7a3a', s: '#f1c39a' },
   lyra: { h: '#a5304f', t: '#e0b84c', c: '#8f4fc9', s: '#b87a52' }, tam: { h: '#3a3a44', t: '#3f8f8a', c: '#d9543f', s: '#f1c39a' }, dax: { h: '#ffd35c', t: '#a5402f', c: '#3a3352', s: '#f1c39a', hat: 'cap' }, roe: { h: '#2d2440', t: '#4a78c9', c: '#e6e1f2', s: '#8a5a3a', hat: 'cap' }, moss: { h: '#8fae7a', t: '#4a6a3a', c: '#6a8a4a', s: '#c9b08a', hat: 'hood' },
@@ -212,6 +219,9 @@ export const PEOPLE = {
   twin: { h: '#8fb0d9', t: '#b9e0f2', c: '#e8fbff', s: '#d3ecf7' },
 };
 const people = new Map();
+/** Throws every kept picture away. Phones may blank them while the game is in the background, so they are drawn afresh on return. */
+export function repaint() { tiles.clear(); props.clear(); people.clear(); }
+export const kept = () => tiles.size + props.size + people.size;
 /** dir: down, up, left, right. frame: 0 standing, 1 and 2 stepping. */
 export function person(id, dir = 'down', frame = 0) {
   const k = id + dir + frame;
@@ -359,6 +369,51 @@ export const FOES = {
     for (let y = 8; y < 56; y++) for (let x = 16; x < 48; x++) { const u = (x - 32) / 12, v = (y - 38) / 18, a = (x - 32) / 9, b = (y - 17) / 9; if (u * u + v * v < 1 || a * a + b * b < 1) { const C = x < 32 ? H : D; px(g, x, y, C[(x + y) % 5 === 0 ? 0 : y > 44 ? 2 : 1]); } }
     px(g, 25, 14, '#ffd35c', 4, 4); px(g, 27, 15, INK, 2, 2); px(g, 35, 14, '#5fa8f0', 4, 4); px(g, 35, 15, INK, 2, 2); px(g, 29, 19, '#e0912f', 6, 6); for (const x of [26, 36]) px(g, x, 55, '#e0912f', 3, 7); px(g, 20, 52, INK, 4, 3); px(g, 41, 52, '#8fa0c9', 4, 3);
   },
+  vane(g) {
+    px(g, 31, 34, '#5f5a7a', 3, 26); px(g, 24, 59, '#4a4662', 17, 3); px(g, 10, 44, '#8d88a8', 44, 2); px(g, 31, 38, '#8d88a8', 3, 14); for (const [x, y] of [[7, 42], [54, 42]]) blob(g, x + 1, y + 3, 3, 3, ['#fff6c9', '#d9a83e', '#8f6a1e']);
+    const P = ['#c9c6d9', '#8683a3', '#56526f']; blob(g, 32, 26, 14, 9, P); blob(g, 45, 15, 6, 7, P); for (let i = 0; i < 5; i++) blob(g, 15 - i, 12 + i * 5, 6, 3, ['#ff9a8c', '#c9543f', '#8a2f2a']); px(g, 50, 14, '#ffb35c', 7, 3); px(g, 46, 12, INK, 3, 3); for (let i = 0; i < 3; i++) px(g, 41 + i * 3, 5 + (i % 2) * 2, '#d9543f', 3, 5); px(g, 46, 21, '#d9543f', 3, 5);
+  },
+  urn(g) {
+    const P = ['#f0d9a8', '#c99a5a', '#8a5f34']; blob(g, 32, 40, 19, 20, P); px(g, 18, 14, '#a87245', 28, 6); px(g, 20, 12, '#e0b98a', 24, 3); px(g, 24, 9, INK, 16, 3); px(g, 27, 0, '#fff', 11, 11); px(g, 29, 3, '#8a8a94', 7, 1); px(g, 29, 6, '#8a8a94', 5, 1);
+    for (const s of [-1, 1]) { blob(g, 32 + s * 21, 34, 5, 8, P); blob(g, 32 + s * 7, 35, 4, 5, ['#fff', '#fff', '#e6e1f2']); px(g, 31 + s * 7, 35, INK, 3, 4); } px(g, 26, 47, INK, 13, 3); px(g, 28, 48, '#d9543f', 9, 1); px(g, 22, 59, '#8a5f34', 21, 4);
+  },
+  doll(g) {
+    for (const [x, y, k] of [[22, 36, 1], [48, 48, .55]]) { const R = ['#ff9a8c', '#c9405f', '#7d2440']; blob(g, x, y + 8 * k, 17 * k, 18 * k, R); blob(g, x, y - 16 * k, 12 * k, 12 * k, R); blob(g, x, y - 15 * k, 8 * k, 8 * k, ['#ffe6cf', '#f1c39a', '#d9a27a']); for (const s of [-1, 1]) px(g, Math.round(x + s * 3 * k) - 1, Math.round(y - 16 * k), INK, 2, 2); px(g, Math.round(x - 2 * k), Math.round(y - 10 * k), '#c9405f', Math.max(2, Math.round(5 * k)), 1); blob(g, x, y + 9 * k, 8 * k, 8 * k, ['#fff6c9', '#ffd35c', '#c9a24a']); }
+    for (let i = 0; i < 4; i++) px(g, 44 + i * 3, 29 - (i % 2) * 2, '#ffd35c', 2, 4);
+  },
+  doors(g) {
+    for (const [x, c, d, e] of [[5, '#c9303f', '#8a1f2f', '#ff8a7a'], [35, '#5a6a8a', '#3a4662', '#8fa0c9']]) { px(g, x, 8, '#5f3b20', 25, 54); px(g, x + 2, 10, c, 21, 52); px(g, x + 2, 10, e, 21, 2); for (const y of [15, 42]) { px(g, x + 5, y, d, 15, 15); } blob(g, x + 9, 23, 3, 3.5, ['#fff', '#fff', '#e6e1f2']); blob(g, x + 16, 23, 3, 3.5, ['#fff', '#fff', '#e6e1f2']); px(g, x + 8, 23, INK, 2, 3); px(g, x + 15, 23, INK, 2, 3); px(g, x + 6, 18, INK, 5, 1); px(g, x + 14, 18, INK, 5, 1); px(g, x + 8, 35, INK, 9, 2); blob(g, x + 19, 38, 2, 2, ['#fff6c9', '#ffd35c', '#c9a24a']); }
+  },
+  chair(g) {
+    const W = ['#c98f5a', '#8a5a34', '#5f3b20']; px(g, 16, 4, W[1], 32, 34); px(g, 16, 4, W[0], 32, 3); px(g, 20, 9, '#5b3f96', 24, 24); px(g, 20, 9, '#8a63d2', 24, 2); for (const x of [14, 46]) { blob(g, x + 2, 4, 4, 4, ['#fff6c9', '#d9a83e', '#8f6a1e']); px(g, x, 36, W[2], 5, 26); } px(g, 11, 38, W[1], 42, 8); px(g, 11, 38, W[0], 42, 2); for (const x of [9, 50]) { px(g, x, 30, W[1], 6, 10); px(g, x, 30, W[0], 6, 2); }
+    for (const s of [-1, 1]) { blob(g, 32 + s * 6, 19, 3.5, 4, ['#fff6c9', '#ffe27a', '#e0b84c']); px(g, 31 + s * 6, 18, INK, 2, 3); } px(g, 28, 27, INK, 9, 1);
+  },
+  speaker(g) {
+    const R = ['#6a8fb8', '#3f5f8a', '#263c5c']; blob(g, 32, 50, 25, 17, R); blob(g, 32, 32, 17, 20, R); blob(g, 32, 14, 11, 12, ['#fff6e6', '#e6d3b8', '#b89a78']); px(g, 20, 2, '#d9a83e', 24, 4); px(g, 20, 2, '#ffe9a3', 24, 1);
+    for (const [x, y, w] of [[26, 18, 12], [22, 30, 9], [35, 28, 8], [28, 38, 11], [16, 44, 9], [41, 42, 9], [27, 50, 10], [12, 54, 8], [45, 54, 8]]) { px(g, x, y, INK, w, 4); px(g, x + 1, y + 1, '#d9543f', w - 2, 2); px(g, x + 1, y, '#fff', w - 2, 1); } for (const s of [-1, 1]) px(g, 31 + s * 5, 11, INK, 3, 3);
+  },
+  coin(g) {
+    px(g, 8, 46, '#7d2440', 48, 13); px(g, 8, 46, '#c9405f', 48, 3); for (const x of [6, 54]) blob(g, x + 2, 52, 4, 7, ['#ff9a8c', '#c9405f', '#7d2440']); blob(g, 32, 28, 21, 21, ['#fff6c9', '#ffd35c', '#c9a24a']); blob(g, 32, 28, 16, 16, ['#ffe9a3', '#e0b84c', '#c9a24a']);
+    for (const s of [-1, 1]) { px(g, 29 + s * 7, 23, INK, 6, 2); px(g, 30 + s * 7, 25, INK, 3, 1); } px(g, 24, 34, INK, 16, 2); px(g, 22, 32, INK, 2, 2); px(g, 40, 32, INK, 2, 2);
+  },
+  mouse(g) {
+    blob(g, 34, 26, 27, 24, ['#5f5a7a', '#4a4662', '#3a3552']); for (const x of [16, 52]) blob(g, x, 8, 9, 8, ['#5f5a7a', '#4a4662', '#3a3552']); for (const x of [25, 41]) px(g, x, 22, '#ffd35c', 5, 4);
+    const P = ['#e6e1f2', '#b3aecb', '#8683a3']; blob(g, 24, 54, 9, 6, P); blob(g, 15, 51, 5, 5, P); for (const x of [13, 18]) blob(g, x, 45, 3, 3, ['#ffc9c9', '#e8a3a3', '#c98a8a']); px(g, 12, 50, INK, 2, 2); px(g, 9, 53, '#e8a3a3', 2, 2); for (let i = 0; i < 12; i++) px(g, 32 + i, 55 - Math.round(Math.sin(i / 3) * 2), '#e8a3a3', 2, 1);
+  },
+  easel(g) {
+    for (const x of [12, 48]) px(g, x, 48, '#7a5230', 4, 14); px(g, 6, 4, '#d9a83e', 26, 46); px(g, 32, 4, '#3a3352', 26, 46); px(g, 6, 4, '#ffe9a3', 26, 2); px(g, 11, 9, '#ffe6cf', 21, 36); px(g, 32, 9, '#9fb0c9', 21, 36);
+    px(g, 19, 20, INK, 4, 5); px(g, 40, 20, INK, 4, 5); px(g, 45, 26, '#5fa8f0', 2, 6); for (let i = 0; i < 9; i++) { px(g, 22 + i, 34 + Math.round(i * .4), '#c9405f', 2, 2); px(g, 33 + i, 37 + Math.round(i * .5), '#2f4f6a', 2, 2); } px(g, 17, 29, '#ff9a8c', 5, 3);
+  },
+  lens(g) {
+    for (const [x, r] of [[18, 14], [46, 17]]) { blob(g, x, 28, r, r, ['#ffe9a3', '#d9a83e', '#8f6a1e']); blob(g, x, 28, r - 3, r - 3, ['#ffffff', '#cfeaf2', '#8fc9f0']); blob(g, x, 29, r / 2.6, r / 2.6, ['#5b3f96', '#3a2c6b', '#1d1430']); px(g, x - 2, 25, '#fff', 2, 2); } px(g, 29, 26, '#8f6a1e', 4, 3); for (const x of [14, 46]) { px(g, x, 46, '#d9a83e', 4, 14); px(g, x - 3, 59, '#8f6a1e', 10, 3); }
+  },
+  snake(g) {
+    for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2 - .9, w = 6 - i / 64 * 3; blob(g, 32 + Math.cos(a) * 21, 34 + Math.sin(a) * 21, w, w, i % 8 < 4 ? ['#8fe39a', '#4c9a48', '#2a6a3c'] : ['#ffe27a', '#d9a83e', '#8f6a1e']); }
+    blob(g, 46, 16, 8, 7, ['#a8f0b0', '#5fae62', '#317241']); px(g, 45, 12, '#fff', 4, 4); px(g, 47, 13, INK, 2, 3); px(g, 38, 19, INK, 8, 2); px(g, 36, 18, '#d9543f', 3, 1); blob(g, 32, 38, 7, 7, ['#fff6c9', '#ffd35c', '#c9a24a']); px(g, 30, 36, '#8f6a1e', 4, 5);
+  },
+  self(g) {
+    px(g, 8, 0, '#8f6a1e', 48, 62); px(g, 10, 2, '#d9a83e', 44, 58); px(g, 10, 2, '#ffe9a3', 44, 2); px(g, 14, 6, '#5f8fc4', 36, 50); px(g, 14, 6, '#9fd3ee', 36, 14); for (let i = 0; i < 18; i++) px(g, 17 + i, 30 - i, '#e8fbff', 3, 1); g.imageSmoothingEnabled = false; g.drawImage(person('hero', 'down'), 0, 0, 16, 20, 14, 10, 36, 45); px(g, 25, 27, '#ff6a5c', 3, 3); px(g, 36, 27, '#ff6a5c', 3, 3); px(g, 4, 58, '#8f6a1e', 56, 5);
+  },
   judge(g) {
     const R = ['#8a3f6a', '#5f2449', '#3a1430'];
     blob(g, 32, 52, 24, 18, R); blob(g, 32, 38, 15, 18, R); px(g, 30, 30, '#d9a83e', 4, 32); px(g, 30, 30, '#ffe9a3', 1, 32);
@@ -373,7 +428,7 @@ export const foe = id => prop('foe' + id, 64, 64, g => { FOES[id](g); outline(g,
 
 /** Painted backdrops for battles. */
 export const backdrop = (biome, w, h) => prop(`bg${biome}${w}x${h}`, w, h, g => {
-  const r = rng(biome.length * 91), P = { field: ['#8fc9f0', '#cfeaf2', '#5fa650', '#4a8a45'], river: ['#b9b48f', '#dcd6ad', '#7a9a52', '#5c7a42'], keep: ['#1b1530', '#2f2749', '#4d4668', '#3a3552'], star: ['#0d0822', '#2a1c58', '#3f3a78', '#2d2860'], hall: ['#3a2418', '#5a3a26', '#8a5f38', '#6a4628'], cave: ['#17131f', '#2b2536', '#4a4353', '#3a3444'], arena: ['#8fc9f0', '#dcefdf', '#d9b97a', '#c9a666'], forest: ['#2f5f4a', '#5f9a68', '#4c8a45', '#3f7539'], port: ['#8fd3f0', '#f6e6c9', '#a87245', '#8a5a34'], marsh: ['#6a7a8f', '#c9b9a8', '#5a7a4a', '#4c6a40'] }[biome];
+  const r = rng(biome.length * 91), P = { field: ['#8fc9f0', '#cfeaf2', '#5fa650', '#4a8a45'], river: ['#b9b48f', '#dcd6ad', '#7a9a52', '#5c7a42'], keep: ['#1b1530', '#2f2749', '#4d4668', '#3a3552'], star: ['#0d0822', '#2a1c58', '#3f3a78', '#2d2860'], hall: ['#3a2418', '#5a3a26', '#8a5f38', '#6a4628'], cave: ['#17131f', '#2b2536', '#4a4353', '#3a3444'], arena: ['#8fc9f0', '#dcefdf', '#d9b97a', '#c9a666'], forest: ['#2f5f4a', '#5f9a68', '#4c8a45', '#3f7539'], port: ['#8fd3f0', '#f6e6c9', '#a87245', '#8a5a34'], marsh: ['#6a7a8f', '#c9b9a8', '#5a7a4a', '#4c6a40'], city: ['#8fbfe6', '#f3e3cf', '#b8a07a', '#a58c66'], tower: ['#23304f', '#3f5f7a', '#5a6a8a', '#4a5876'] }[biome];
   const hor = Math.round(h * .58);
   for (let y = 0; y < hor; y++) for (let x = 0; x < w; x++) px(g, x, y, (y / hor + ((x + y * 3) % 4) * .06) > .55 ? P[1] : P[0]);
   if (biome === 'field' || biome === 'river') for (let x = 0; x < w; x++) { const y = hor - 9 - Math.round(Math.sin(x / 17) * 5 + Math.sin(x / 7) * 2); px(g, x, y, biome === 'field' ? '#4c9a68' : '#6d8a58', 1, hor - y); }
@@ -384,6 +439,8 @@ export const backdrop = (biome, w, h) => prop(`bg${biome}${w}x${h}`, w, h, g => 
   if (biome === 'forest') for (let x = -4; x < w; x += 11) { const t = tree((x + 44) % 3); g.drawImage(t, x, hor - 24 - (x % 3) * 2); }
   if (biome === 'port') { px(g, 0, hor - 12, '#3d7fc4', w, 12); for (let i = 0; i < w / 3; i++) px(g, r.int(0, w), r.int(hor - 12, hor - 1), '#9cd0f2', 4, 1); for (const x of [24, 118]) { px(g, x, hor - 40, '#5f3b20', 2, 30); px(g, x + 2, hor - 38, '#f6ead0', 13, 18); px(g, x - 8, hor - 12, '#7a4a28', 26, 5); } }
   if (biome === 'marsh') { px(g, 0, hor - 7, '#3f5f6a', w, 7); for (let x = 2; x < w; x += 6) { const t = r.int(8, 20); px(g, x, hor - t, '#6a7a42', 1, t); px(g, x, hor - t - 3, '#7a4a28', 1, 4); } }
+  if (biome === 'city') for (let x = 0; x < w; x += 22) { const t = 18 + (x * 7) % 17; px(g, x, hor - t, ['#c9b08a', '#b89a7a', '#d6c3a0'][x % 3], 19, t); px(g, x - 1, hor - t - 4, ['#a5402f', '#5f6a8f', '#7a4a6a'][x % 3], 21, 5); for (let y = hor - t + 4; y < hor - 5; y += 8) for (const k of [3, 12]) px(g, x + k, y, '#ffe9a3', 4, 4); }
+  if (biome === 'tower') for (let x = 6; x < w; x += 34) { px(g, x, 6, '#8f6a1e', 22, hor - 12); px(g, x + 2, 8, '#9fd3ee', 18, hor - 16); px(g, x + 2, 8, '#cfeaf2', 18, 8); for (let i = 0; i < 10; i++) px(g, x + 4 + i, 28 - i, '#ffffff', 2, 1); }
   if (biome === 'star') for (let i = 0; i < w / 2; i++) px(g, r.int(0, w), r.int(0, hor), r.pick(['#fff', '#b79bff', '#7fc4ff']));
   px(g, 0, hor, P[2], w, h - hor);
   for (let i = 0; i < w; i++) px(g, r.int(0, w), r.int(hor, h), P[3], r.int(2, 7), 1);

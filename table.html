@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Strategist’s Table</title>
+<meta name="description" content="Describe any situation, set what each ending is worth, and see what kind of game it is. Works offline.">
+<meta name="theme-color" content="#1d1430">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="table.webmanifest">
+<link rel="icon" href="icons/table-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/table-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strategist">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/table.css">
+</head>
+<body class="tool">
+<main id="table"></main>
+<div id="layer"></div>
+<div id="noteLayer" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This tool needs JavaScript switched on.</noscript>
+<script type="module" src="src/table/main.js"></script>
+</body>
+</html>

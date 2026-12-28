@@ -1,7 +1,7 @@
 // More kinds of battle step: sorting, three players, taking turns, win-lose grids, mixing, and duels.
 import { el, rich, esc, button } from '../engine/ui.js';
 import { sfx } from '../engine/audio.js';
-import { gridView, num } from './gridview.js';
+import { gridView, threeView, num } from './gridview.js';
 import { rowPay, colPay, bestRows, bestCols, pureEquilibria, season, PLANS, tourney, saddlePoints, mixed2x2, dominatedN, eliminateN, backward } from '../theory/solver.js';
 
 export const frac = (x, max = 12) => { for (let d = 1; d <= max; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) { const n = Math.round(x * d); return n === 0 ? '0' : d === 1 ? String(n) : `${n}/${d}`; } return x.toFixed(2); };
@@ -31,21 +31,23 @@ export const moreKinds = B => ({
   async three(p) {
     let t = p.game || p.make(), live = t.opts.map(() => [0, 1]); const v = B.layout(p.ask); B.S.shield = 3; B.hud();
     const story = () => { p.why = eliminateN(t).steps.map(d => `**${t.opts[d.player][d.by]}** always beats **${t.opts[d.player][d.option]}** for ${t.who[d.player]} (${d.pairs.map(([a, b]) => `${a} over ${b}`).join(', ')}).`).join(' Then '); }; story();
-    const cls = ['rp', 'cp', 'p3']; let finish; const over = new Promise(ok => { finish = ok; });
-    const paint = () => {
-      const w = el('div', 'three');
-      for (const k of [0, 1]) { const d = el('div', live[2].includes(k) ? '' : 'off'), tb = el('table', 'grid'); d.style.opacity = live[2].includes(k) ? 1 : .3; d.append(el('h3', '', `${esc(t.who[2])}: ${esc(t.opts[2][k])}`));
-        tb.innerHTML = `<thead><tr><td style="background:none;border:0"></td>${t.opts[1].map((o, j) => `<th class="ch ${live[1].includes(j) ? '' : 'off'}">${esc(o)}</th>`).join('')}</tr></thead><tbody>${t.opts[0].map((o, i) => `<tr><th class="rh ${live[0].includes(i) ? '' : 'off'}">${esc(o)}</th>${[0, 1].map(j => `<td class="${live[0].includes(i) && live[1].includes(j) ? '' : 'off'}">${t.pay[`${i}${j}${k}`].map((n, q) => `<span class="${cls[q]}">${n}</span>`).join(', ')}</td>`).join('')}</tr>`).join('')}</tbody>`; d.append(tb); w.append(d); }
-      v.main.replaceChildren(w, el('p', 'note', t.who.map((n, q) => `<span class="${cls[q]}">${['First', 'Second', 'Third'][q]} number</span> = ${esc(n)}`).join('. ') + '.'));
-      v.cmds.replaceChildren(...t.opts.flatMap((o, i) => o.map((n, k) => { const b = button(`${n} (${t.who[i]})`, () => cut(i, k)); b.dataset.k = `${i}${k}`; b.disabled = !live[i].includes(k) || live[i].length < 2; return b; })), B.hinter(v, { hints: ['Pick one player. Compare their own number in each pair of boxes where only *their* choice changes.', p.why], get slipped() { return p.slipped; }, set slipped(x) { p.slipped = x; } }));
+    let finish; const over = new Promise(ok => { finish = ok; });
+    const paint = done => {
+      v.main.replaceChildren(threeView(t, { live, mark: done && live.map(l => l[0]).join('') })); if (done) return;
+      v.cmds.replaceChildren(...t.opts.flatMap((o, i) => o.map((n, k) => { const b = button(`**${t.who[i]}: ${n}**`, () => cut(i, k)); b.dataset.k = `${i}${k}`; b.disabled = !live[i].includes(k) || live[i].length < 2; return b; })), B.hinter(v, { hints: [`Pick one player and look only at numbers in their color. ${t.who[0]} moves between rows, ${t.who[1]} moves between columns, and ${t.who[2]} moves between the two tables. Is one option lower every time?`, p.why], get slipped() { return p.slipped; }, set slipped(x) { p.slipped = x; } }));
+    };
+    /** One standing case in which this option does at least as well as its rival. */
+    const counter = (i, k) => {
+      const [x, y] = [0, 1, 2].filter(q => q !== i), at = (a, b, o) => { const key = [0, 0, 0]; key[x] = a; key[y] = b; key[i] = o; return t.pay[key.join('')][i]; };
+      for (const a of live[x]) for (const b of live[y]) if (at(a, b, k) >= at(a, b, 1 - k)) return `**${t.opts[i][k]}** cannot be crossed out yet. When ${t.who[x]} plays ${t.opts[x][a]} and ${t.who[y]} plays ${t.opts[y][b]}, it gives ${t.who[i]} ${at(a, b, k)}, and **${t.opts[i][1 - k]}** gives ${at(a, b, 1 - k)}.`;
     };
     const cut = async (i, k) => {
       const d = dominatedN(t, live).find(x => x.player === i && x.option === k);
       if (d) { live[i] = live[i].filter(x => x !== k); B.S.shield--; B.hud(); B.blow(B.S.shield === 0); B.tell(v, `**${t.opts[i][d.by]}** beats **${t.opts[i][k]}** for ${t.who[i]} in every case still standing: ${d.pairs.map(([a, b]) => `${a} over ${b}`).join(', ')}.`, 'good'); paint(); if (live.every(l => l.length === 1)) finish(); return; }
-      B.tell(v, `**${t.opts[i][k]}** cannot be crossed out yet. For ${t.who[i]}, it does at least as well as **${t.opts[i][1 - k]}** in some case still standing.`, 'bad'); if (await B.hurt(p) && p.make) { t = p.make(); live = t.opts.map(() => [0, 1]); B.S.shield = 3; B.hud(); story(); } paint();
+      B.tell(v, counter(i, k), 'bad'); if (await B.hurt(p) && p.make) { t = p.make(); live = t.opts.map(() => [0, 1]); B.S.shield = 3; B.hud(); story(); } paint();
     };
     B.S.cheat = () => { const d = dominatedN(t, live)[0]; if (d) v.cmds.querySelector(`[data-k="${d.player}${d.option}"]`)?.click(); };
-    B.tell(v, 'Tap an option below to cross it out, when it is worse for its owner in every case still standing.'); paint(); await over; B.S.shield = null; B.hud(); const e = live.map(l => l[0]);
+    B.tell(v, 'Tap an option below to cross it out, when it is worse for its owner in every case still standing. Each player\u2019s numbers keep that player\u2019s color.'); paint(); await over; paint(true); B.S.shield = null; B.hud(); const e = live.map(l => l[0]);
     B.tell(v, `They end at **${e.map((x, i) => t.opts[i][x]).join(', ')}**, worth ${t.pay[e.join('')].join(', ')}. ${p.after || ''}`, 'good'); v.cmds.replaceChildren(); await B.next(v);
   },
 
@@ -131,16 +133,16 @@ export const moreKinds = B => ({
     }
   },
 
-  /** Star every best reply, then declare every box with two stars. There may be none, one or several. */
+  /** Star every best reply, then declare every box with two stars. There may be none, one, or several. */
   async nash(p) {
-    let g, stars, found, tool = 'lens'; const v = B.layout(p.ask || 'Find *every* steady box. There may be none, one or several.'); let finish; const over = new Promise(ok => { finish = ok; }); let hints = 0;
+    let g, stars, found, tool = 'lens'; const v = B.layout(p.ask || 'Find *every* steady box. There may be none, one, or several.'); let finish; const over = new Promise(ok => { finish = ok; }); let hints = 0;
     const N = () => pureEquilibria(g), nm = i => { const n = B.whoOf(g)[i]; return n === 'You' ? 'you' : n; };
     const reset = () => { g = p.grid || p.make(); stars = new Set(); found = new Set(); const e = N(); p.why = `Star the best first number in each column and the best second number in each row. A box with *two* stars is steady. ${e.length ? `Here: ${e.map(([r, c]) => `(${g.rows[r]}, ${g.cols[c]})`).join(' and ')}.` : 'Here no box has two.'}`; }; reset();
     const need = () => { const l = []; g.cols.forEach((_, c) => bestRows(g, c).forEach(r => l.push(`row:${r},${c}`))); g.rows.forEach((_, r) => bestCols(g, r).forEach(c => l.push(`col:${r},${c}`))); return l; };
     const paint = () => {
       v.main.replaceChildren(gridView(g, { stars, pick: tool === 'lens' ? 'number' : 'cell', on: tool === 'lens' ? star : declare, tags: new Map([...found].map(k => [k, 'steady'])) }));
       const t = (id, l, say) => { const b = button(l, () => { tool = id; B.tell(v, say); paint(); }); b.dataset.id = id; b.setAttribute('aria-pressed', tool === id); return b; }, end = button('That is all of them', () => all()); end.dataset.id = 'all';
-      v.cmds.replaceChildren(t('lens', 'Best reply', 'In each column, tap the best first number. In each row, tap the best second number.'), t('end', 'Steady box', 'Tap a box where *both* numbers have a star.'), end, button('Hint', () => { B.tell(v, ['Work through the columns for the first numbers, then the rows for the second numbers.', p.why][Math.min(hints, 1)]); if (hints++) p.slipped = true; }));
+      v.cmds.replaceChildren(t('lens', 'Best reply', B.starTip(g)), t('end', 'Steady box', 'Tap a box where *both* numbers have a star.'), end, button('Hint', () => { B.tell(v, [B.starTip(g), p.why][Math.min(hints, 1)]); if (hints++) p.slipped = true; }));
     };
     const bad = async m => { B.tell(v, m, 'bad'); if (await B.hurt(p) && !p.grid) { reset(); hints = 0; tool = 'lens'; } paint(); };
     const star = async (s, r, c) => {
@@ -188,8 +190,8 @@ export const moreKinds = B => ({
 
   /** Play against someone who studies your habits, or who answers in kind. Costs no hearts. */
   async duel(p) {
-    const v = B.layout(p.ask), n = p.rounds, sc = el('div', 'score'), log = el('p', 'log'); v.main.append(sc, log); let i = 0, me = 0, they = 0, guessed = 0, marks = ''; const past = []; let finish; const over = new Promise(ok => { finish = ok; });
-    const paint = () => { sc.innerHTML = `<span>Round <b>${Math.min(i + 1, n)}</b>${p.hidden ? '' : ` of ${n}`}</span><span>You: <b>${tidy(me)}</b></span><span>${esc(p.foe)}: <b>${tidy(they)}</b></span>`; log.textContent = marks; };
+    const v = B.layout(p.ask), n = p.rounds, sc = el('div', 'score'), log = el('p', 'log'); v.main.append(sc, log); let i = 0, me = 0, they = 0, guessed = 0, marks = ''; const past = [], theirs = []; if (p.mode === 'tit') { log.style.whiteSpace = 'pre-line'; v.main.append(el('p', 'note', p.moves.map(m => `${esc(m[0])} = ${esc(m.toLowerCase())}`).join(', '))); } let finish; const over = new Promise(ok => { finish = ok; });
+    const paint = () => { sc.innerHTML = `<span>Round <b>${Math.min(i + 1, n)}</b>${p.hidden ? '' : ` of ${n}`}</span><span>You: <b>${tidy(me)}</b></span><span>${esc(p.foe)}: <b>${tidy(they)}</b></span>`; log.textContent = p.mode === 'tit' && past.length ? `You: ${past.map(x => p.moves[x][0]).join(' ')}\n${p.foe}: ${theirs.map(x => p.moves[x][0]).join(' ')}` : marks; };
     const guess = () => { // what does this player usually do after their last move?
       const c = [0, 0, 0], last = past[past.length - 1]; past.forEach((m, k) => { c[m] += .5; if (k && past[k - 1] === last) c[m] += 1.5; if (k > past.length - 4) c[m] += .3; }); const top = Math.max(...c), best = [0, 1, 2].filter(x => c[x] === top); return best[Math.floor(Math.random() * best.length)];
     };
@@ -197,7 +199,7 @@ export const moreKinds = B => ({
       if (i >= n) return; let y;
       if (p.mode === 'reader') { const g = guess(); y = (g + 1) % 3; if (g === x) guessed++; const w = x === y ? 0 : x === (y + 1) % 3 ? 1 : -1; me += w; they -= w; marks += w > 0 ? '\u25CF' : w < 0 ? '\u25CB' : '\u00B7'; B.tell(v, `${rolled ? 'The die says ' : 'You: '}**${p.moves[x]}**. ${p.foe}: **${p.moves[y]}**. ${w > 0 ? 'Your point.' : w < 0 ? 'Their point.' : 'No point.'}`, w > 0 ? 'good' : w < 0 ? 'bad' : ''); }
       else { y = past.length ? past[past.length - 1] : 0; const a = [[3, 1], [4, 2]][x][y], b = [[3, 1], [4, 2]][y][x]; me += a; they += b; marks += x ? '\u25CB' : '\u25CF'; B.tell(v, `You: **${p.moves[x]}**. ${p.foe}: **${p.moves[y]}**. You get ${a} and ${p.foe} gets ${b}.`); }
-      past.push(x); i++; sfx('step'); paint(); if (i >= n) finish();
+      past.push(x); theirs.push(y); i++; sfx('step'); paint(); if (i >= n) finish();
     };
     v.cmds.replaceChildren(...p.moves.map((m, k) => button(m, () => play(k))), ...(p.die ? [button('Roll the die', () => play(Math.floor(Math.random() * 3), true), 'btn go')] : [])); B.S.cheat = () => v.cmds.children[p.die ? 3 : 0]?.click();
     paint(); if (p.lead) B.tell(v, p.lead); await over; B.S.cheat = null; const r = p.done({ me, they, guessed, n, past });

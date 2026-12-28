@@ -1,0 +1,19 @@
+/* The Strategist's Table. It borrows the game's look from game.css. */
+.tool { overflow: auto; height: auto; min-height: 100%; }
+#table { max-width: 46rem; margin: 0 auto; padding: max(.7rem, env(safe-area-inset-top)) .8rem max(2rem, env(safe-area-inset-bottom)); }
+#table h1 { font-size: 1.3em; color: var(--gold); } #table h2 { font-size: 1.15em; color: var(--gold); margin: 1.6rem 0 .3rem; } #table h3 { font-size: 1em; color: #fff; margin: .9rem 0 .1rem; }
+#table p { margin: .35rem 0; max-width: 65ch; }
+.bar { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; } .bar .btn { width: auto; flex: 1 1 calc(4.1rem * var(--k)); font-size: .95em; min-height: 44px; padding: .3rem .35rem; text-align: center; } .bar.wide .btn { flex-basis: calc(8rem * var(--k)); }
+.what { font-size: 1.1em; font-weight: 700; color: #fff; margin-top: .6rem !important; }
+.answer { position: sticky; top: 0; z-index: 2; margin: .5rem 0; padding: .45rem .8rem; border-radius: 8px; border: 2px solid var(--gold); background: #33265f; font-weight: 700; font-size: 1.1em; color: #fff; }
+.edit { background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .8rem; margin: .5rem 0; } .edit .dial label b { min-width: 1.6em; text-align: right; }
+.edit .ends { display: flex; justify-content: space-between; color: var(--soft); font-size: .82em; margin-top: -.35rem; }
+#table .grid td.pick { border: 3px solid var(--gold); background: #4a3a84; } #table .grid td.look { background: #35285f; }
+.finding { border-top: 1px solid var(--line); padding: .5rem 0; } .finding summary { display: block; min-height: 0; padding: .1rem 0; font-size: .9em; text-decoration: underline; } .finding details { margin: 0; }
+.after { border-left: 3px solid var(--line); padding-left: .8rem; margin: .6rem 0; } .after.yes { border-color: var(--good); } .after.no { border-color: var(--bad); }
+.tool select, .tool input[type=text] { width: 100%; min-height: 44px; background: #120b24; border: 1px solid var(--line); border-radius: 8px; padding: .4rem .7rem; font-size: max(1em, 16px); }
+#table .three h3 { color: var(--good); } .three.full .grid .rh { width: 30%; } .three.full { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); } #table .answer { max-width: none; } .tool select { color: var(--cream); } #table .why { font-size: 1.03em; margin: .6rem 0; }
+.tool label.field { display: block; margin: .5rem 0; color: var(--soft); font-size: .92em; } .tool label.field input, .tool label.field select { margin-top: .2rem; color: var(--cream); }
+.threebox td button { width: 100%; min-height: 40px; background: none; border: 0; font-weight: 700; } .links a { color: var(--col); display: inline-block; min-height: 44px; padding: .6rem 1rem .6rem 0; }
+@media (min-width: 900px) { #table { max-width: 60rem; } }
+.tool #layer, .tool #toast, .tool #noteLayer { position: fixed; } .tool #layer.mid { z-index: 5; } .tool #toast { top: auto; bottom: 1.2rem; }

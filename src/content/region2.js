@@ -1,10 +1,11 @@
-// Region 2: The Hall of Kinds and the Sunken Caverns. Textbook Sections 11.2 and 11.3.
+// Region 2: The Hall of Kinds and the Sunken Caverns. Kinds of game, crossing out in turns, three players, and thinking backward.
 import { say, ask, panel } from '../engine/ui.js';
 import { sfx } from '../engine/audio.js';
 import { has, mark } from '../state.js';
 import { enter, refresh } from '../engine/world.js';
-import { GRIDS } from './codex.js';
-import { BUILD, CASES, sortCase, random, makeChain, makeThreeGame, dress } from './practice.js';
+import { GRIDS, CROWNS, POT } from './codex.js';
+import { pairs, threeView, turnsView } from '../battle/gridview.js';
+import { BUILD, CASES, sortCase, solvable, stuck, random, makeChain, makeThreeGame, dress } from './practice.js';
 import { fight, give, learn, pick, quiz, explain, claimHtml, results, solved, charterLine, doubtlings } from './common.js';
 import { symmetricGrid } from '../theory/generate.js';
 
@@ -16,7 +17,7 @@ export function goal(map) {
   if (!has('hall')) return 'Return to Quill.';
   if (!has('chain')) return 'Climb down the stairs at the north of the Hall. Find Dorrin.';
   if (slabs() < 4) return `Solve the four carved slabs in the caverns. ${slabs()} of 4 done.`;
-  if (!has('crowns')) return 'Settle the quarrel of the three crowns.';
+  if (!has('crowns')) return 'Help the three crowns, on the left side of the caverns.';
   if (!has('nock')) return 'Speak to Old Nock, on the right side of the caverns.';
   if (!has('pot')) return 'Speak to Wren and Ash, by the bridge.';
   if (!has('colossus')) return 'Cross the bridge. Face the Colossus.';
@@ -27,34 +28,34 @@ export function goal(map) {
 /* ---------- the Hall ---------- */
 async function quill() {
   if (!has('quill')) {
-    await say('quill', ['Ah. Ilse\u2019s apprentice. You have learned *one* shape of quarrel, and now you see it everywhere. Everyone does, at first.', 'This is the Hall of Kinds. Every quarrel ever studied sleeps here in glass. Before you solve a quarrel, you must know what *kind* it is.', 'Four riddles first, as Ilse likes it. Guess freely.']);
+    await say('quill', ['Ah. Ilse\u2019s apprentice. You have learned *one* kind of game, the dilemma, and now you see it everywhere. Everyone does, at first.', 'By a **game** I mean any situation where your result depends on what others choose. This is the Hall of Kinds, and every game ever studied sleeps here in glass. Before you solve a game, you must know what *kind* it is.', 'Four riddles first, as Ilse likes it. Guess freely.']);
     await quiz('before2'); mark('quill'); refresh();
     return say('quill', 'Now visit the four cases, two on each side of the red carpet. Tap the glass gently. They bite.');
   }
-  if (cases() < 4) return say('quill', `${4 - cases()} still to go. Each case holds one way of telling quarrels apart.`);
+  if (cases() < 4) return say('quill', `${4 - cases()} still to go. Each case holds one way of telling games apart.`);
   if (!has('hall')) {
     await say('quill', 'All four! One question then, for your own words. It is the one that visitors always get wrong.'); await explain('11.5');
     mark('hall'); await give('lamp'); sfx('gate'); refresh();
-    return say('quill', ['The stairs behind me lead down to the caverns. The old quarrels are kept there, the ones that need more than one step.', 'Find Dorrin near the bottom. Mind the echo.']);
+    return say('quill', ['The stairs behind me lead down to the caverns. The old games are kept there, the ones that need more than one step.', 'Find Dorrin near the bottom. Mind the echo.']);
   }
-  return say('quill', has('done2') ? 'So you looked at the greatest quarrel of all and asked what *kind* it was. I shall have a glass case made.' : 'Down the stairs, to the north. Dorrin will show you how to cut in turns.');
+  return say('quill', has('done2') ? 'So you looked at the greatest game of all and asked what *kind* it was. I shall have a glass case made.' : 'Down the stairs, to the north. Dorrin will show you how to cut in turns.');
 }
 async function scales() {
   const g = GRIDS.help, pd = GRIDS.cells;
   const zero = dress({ rows: ['Left', 'Right'], cols: ['Left', 'Right'], cells: [[[2, -2], [-1, 1]], [[-3, 3], [4, -4]]] }, { a: 'Row', b: 'Col' }), share = dress(symmetricGrid({ tempt: 3, hold: 5, race: 1, fooled: 2 }, ['Dig', 'Rest']), { a: 'Row', b: 'Col' });
   const r = await fight({ foe: 'scales', name: 'The Tug Twins', biome: 'hall', intro: 'Two faces share one rope. Whatever one gains, the other loses. Or so they claim.', outro: 'The twins drop the rope and look at each other for the first time.', phases: [
-    { k: 'tell', title: 'Win-lose games', text: 'In a **win-lose** game, one side gains exactly what the other loses. The textbook calls it **zero-sum**, because the two results always add up to zero. A bet between two people is one.' },
+    { k: 'tell', title: 'Win-lose games', text: 'In a **win-lose** game, one side gains exactly what the other loses. The technical name is **zero-sum**, because the two results always add up to zero. A bet between two people is one.' },
     pick('Two people bet. One wins 4 coins. What is the other\u2019s result?', ['\u22124', 'Yes. 4 and \u22124 add up to zero.'], [['4', 'Then coins would have appeared from nowhere.'], ['0', 'The 4 coins came from somewhere: the other player\u2019s purse.']], { skill: 'kinds' }),
-    { k: 'grids', skill: 'kinds', ask: 'Which of these grids is win-lose?', grids: [dress({ ...pd }, { a: 'Row', b: 'Col' }), zero, share], ok: 1, why: 'Add the two numbers in every box. In a win-lose grid the sum is always zero.', say: ['Add the numbers in the first box: \u221210 and \u221210 make \u221220, not zero. Here both can lose together.', 'Yes. In every box, one number is the other with its sign turned round.', 'Look at a box where both numbers are above zero. Both gain there, so nobody has lost.'] },
-    pick('So can the prisoner\u2019s dilemma be won *against* the other prisoner?', ['That misses the point. Both can lose together, or both do well', 'Right. It is not win-lose. Treating it as a contest hides the ending that is better for both.'], [['Yes. If I do well, the other must do badly', 'Look at both silent: 2 years each. Both do well there.'], ['Yes. The totals are always the same', 'Both confess: 20 years in all. Both silent: 4 in all. The totals differ.']], { skill: 'kinds' }),
-    { k: 'solve', skill: 'dominant', grid: g, ask: 'A new grid. Nobody can enforce a deal here. Where will two clear-headed players end up?', after: () => 'Both cooperate, 5 each, with no promise and no law. It simply suits each of them, whatever the other does.' },
-    pick('They cooperated. Does that make it a *cooperative* game, in the technical sense?', ['No. The word asks whether deals can be *enforced*, and here they cannot', 'Exactly. It is a **noncooperative** game in which the players happen to cooperate.'], [['Yes. They cooperated, after all', 'The everyday word misleads here. The technical one is about enforceable deals.'], ['Yes, because both got their best result', 'A good result is not the test. Could a court have held them to a deal?']], { skill: 'kinds' }),
+    { k: 'grids', skill: 'kinds', ask: 'Which of these grids is win-lose?', grids: [dress({ ...pd }, { a: 'Row', b: 'Col' }), zero, share], ok: 1, why: 'Add the two numbers in every box. In a win-lose grid the sum is always zero.', say: ['Add the numbers in the first box: \u221210 and \u221210 make \u221220, not zero. Here both can lose together.', 'Yes. In every box, one number is the other with its sign flipped.', 'Look at a box where both numbers are above zero. Both gain there, so nobody has lost.'] },
+    pick('So can the prisoner\u2019s dilemma be won *against* the other prisoner?', ['That misses the point. Both can lose together, or both do well', 'Right. It is not win-lose. Treating it as a contest hides the ending that is better for both.'], [['Yes. If I do well, the other must do badly', 'Look at both silent: 2 years each. Both do well there.'], ['Yes. The totals are always the same', 'Both confess: 20 years in all. Both silent: 4 in all. The totals differ.']], { grid: pd, skill: 'kinds' }),
+    { k: 'solve', skill: 'dominant', grid: g, ask: 'A new grid. Nobody can enforce a deal here. Where will two clear-headed players end up?', after: () => 'Both cooperate, 6 each, with no promise and no law. It simply suits each of them, whatever the other does.' },
+    pick('They cooperated. Does that make it a *cooperative* game, in the technical sense?', ['No. The word asks whether deals can be *enforced*, and here they cannot', 'Exactly. It is a **noncooperative** game in which the players happen to cooperate.'], [['Yes. They cooperated, after all', 'The everyday word misleads here. The technical one is about enforceable deals.'], ['Yes, because both got their best result', 'A good result is not the test. Could a court have held them to a deal?']], { grid: g, skill: 'kinds' }),
   ] });
   if (r.won) { mark('c1'); learn('kinds'); refresh(); }
 }
 async function glass() {
   const r = await fight({ foe: 'glass', name: 'The Hourglass', biome: 'hall', intro: 'Sand runs up as well as down. \u201cWho moved first?\u201d it asks. \u201cAnd does it *matter*?\u201d', outro: 'The sand settles, perfectly level.', phases: [
-    pick('Bram writes his price on Monday and hides it. Odette writes hers on Thursday, without seeing his. Are they taking turns?', ['No. Neither knows the other\u2019s choice, so it is as if they moved together', 'Right. The textbook calls such moves **simultaneous**. The clock does not matter. Only the *knowing* does.'], [['Yes. Monday comes before Thursday', 'What could Odette do differently on Thursday? She has learned nothing new.'], ['Yes, because both write', 'Writing is not the point. Does either one know what the other chose?']], { skill: 'kinds' }),
+    pick('Bram writes his price on Monday and hides it. Odette writes hers on Thursday, without seeing his. Are they taking turns?', ['No. Neither knows the other\u2019s choice, so it is as if they moved together', 'Right. The technical name for such moves is **simultaneous**. The clock does not matter. Only the *knowing* does.'], [['Yes. Monday comes before Thursday', 'What could Odette do differently on Thursday? She has learned nothing new.'], ['Yes, because both write', 'Writing is not the point. Does either one know what the other chose?']], { skill: 'kinds' }),
     pick('Rock, paper, scissors is played with hidden hands. What if you always saw my hand first?', ['You would win every time, and the game would be pointless', 'Yes. That game lives on not knowing.'], [['Nothing would change', 'If you see scissors coming, what would you show?'], ['It would become a dilemma', 'It would still be win-lose. You would simply always win.']], { skill: 'kinds' }),
     { k: 'tell', title: 'Taking turns', text: 'In a **sequential** game, players take turns and learn at least *something* about earlier moves. If everyone sees *every* earlier move, the game has **perfect information**.' },
     pick('Two cart-makers change their discounts in turn. Each remembers only the other\u2019s latest offer. Is this still taking turns?', ['Yes. Knowing *some* of what came before is enough', 'Yes. It is sequential. It just does not have perfect information.'], [['No. They must remember everything', 'Everything would make it perfect information. Turn-taking needs only some.'], ['No. They are rivals', 'Rivals can take turns. Chess players do.']], { skill: 'kinds' }),
@@ -81,7 +82,7 @@ async function wheel() {
   const r = await fight({ foe: 'wheel', name: 'The Turning Wheel', biome: 'hall', intro: 'This foe does not strike. It *remembers*.', outro: 'The Wheel slows, content.', phases: [
     again,
     pick('What was the Wheel\u2019s plan?', ['Begin by cooperating, then copy whatever you did last', 'Yes. The plan is called **tit for tat**.'], [['Always cooperate', 'It answered a refusal with a refusal. It is kind, not blind.'], ['Choose by chance', 'It was perfectly regular. Compare each of its moves with your move just before.'], ['Always refuse', 'It opened by cooperating.']], { skill: 'kinds' }),
-    pick('In a one-time dilemma you should refuse. Why did cooperating pay here?', ['Because the game goes on, so today\u2019s choice changes what the other side does tomorrow', 'Right. A game played again and again is called **iterated**. The Port of Bargains, further on, is all about it.'], [['Because the Wheel is friendly', 'It is not friendly. It copies. Refuse, and see.'], ['Because the numbers were different', 'They were a dilemma\u2019s numbers: 4, 3, 2, 1.']], { skill: 'kinds' }),
+    pick('In a one-time dilemma you should refuse. Why did cooperating pay here?', ['Because the game goes on, so today\u2019s choice changes what the other side does tomorrow', 'Right. A game played again and again is called **iterated**. The Port of Bargains, farther on, is all about it.'], [['Because the Wheel is friendly', 'It is not friendly. It copies. Refuse, and see.'], ['Because the numbers were different', 'They were a dilemma\u2019s numbers: 4, 3, 2, and 1.']], { grid: GRIDS.pledge, skill: 'kinds' }),
     { k: 'tell', title: 'Plain choices and mixed ones', text: 'One more distinction. A **pure** strategy is one definite choice. A **mixed** strategy lets chance decide, with odds you set yourself. Some games never end, at least in theory. Others, like chess, must stop, since a position that comes back three times is a draw.' },
     pick('A general fears that a spy reads her plans. She can attack by either of two passes. What should she do?', ['Toss a coin at the last moment', 'Yes. Nobody can leak what nobody knows. That is a mixed strategy, and in the Duel Arena it becomes a weapon.'], [['Pick the better pass and keep quiet', 'She fears that quiet will not be enough. The spy reads her plans.'], ['Attack by the pass she used last time', 'A habit is the easiest plan of all to leak.']], { skill: 'kinds' }),
     sortCase(CASES[5], 'kinds'),
@@ -91,41 +92,45 @@ async function wheel() {
 
 /* ---------- the Caverns ---------- */
 async function dorrin() {
-  if (has('chain')) return say('dorrin', slabs() < 4 ? 'Four slabs, two on each side of the lower hall. Cut in turns, and look again after every cut.' : 'You cut cleanly. The old quarrels further up need more than a chisel.');
+  if (has('chain')) return say('dorrin', slabs() < 4 ? 'Four slabs, two on each side of the lower hall. Cut in turns, and look again after every cut.' : 'You cut cleanly. The old games farther up need more than a chisel.');
   await say('dorrin', ['Hush. Hear that? Say a thing down here and it comes back. Say \u201cI know\u201d, and the dark says \u201cI know that you know\u201d.', 'That is the trick of these caves. One cut is never enough. You cut, then you look *again*, because now something else has come loose.']);
   const r = await fight({ foe: 'bat', name: 'The Echo Bat', biome: 'cave', intro: '\u201cI know that you know that I know\u2026\u201d', outro: 'For once, the echo has nothing to add.', phases: [
-    pick('We say a player is **rational**. Does that mean selfish?', ['No. It means acting well for whatever they care about, even if that is someone else', 'Right. A parent, a healer and a thief can all be rational.'], [['Yes. Rational players care only for themselves', 'Someone who loves others and acts well for them is rational too.'], ['It means they never make mistakes', 'It means that they choose well for what they care about, given what they know.']], { skill: 'chain' }),
-    { k: 'solve', skill: 'chain', chain: true, grid: GRIDS.t9, ask: 'Nine boxes. Cross out one beaten option at a time, and look again after each cut.', lead: 'Begin with Row. Compare R1 with R2, column by column.', after: () => '(R2, C3), worth 2 and 7. No single glance would have shown you that.' },
-    pick('Your first cut was R1. What did you have to assume?', ['Only that Row thinks clearly', 'Yes. R1 is worse than R2 whatever Col does.'], [['That both think clearly', 'Row\u2019s cut does not depend on Col at all.'], ['That Row can read Col\u2019s mind', 'Row needs no opinion about Col. R2 beats R1 in every column.']], { skill: 'chain' }),
-    pick('Then you cut C1 and C2. What *more* did that need?', ['Col thinks clearly, and knows that Row does', 'Yes. Those cuts work only once R1 is gone, so Col must be sure that Row will not play it.'], [['Nothing more', 'With R1 still there, C1 gives Col 3 and C3 gives 0. Col must know that R1 is out.'], ['That Col has seen Row\u2019s move', 'Col has not seen it. Col has *worked it out*.']], { skill: 'chain', grid: GRIDS.t9 }),
-    { k: 'tell', title: 'The ladder of knowing', text: 'The last cut, R3, needs Row to know that Col knows that Row thinks clearly. Each step climbs one rung. If the ladder has no end, it is called **common knowledge of rationality**. Real people may climb only a rung or two.' },
+    pick('We say a player is **rational**. Does that mean selfish?', ['No. It means acting well for whatever they care about, even if that is someone else', 'Right. A parent, a healer, and a thief can all be rational.'], [['Yes. Rational players care only for themselves', 'Someone who loves others and acts well for them is rational too.'], ['It means they never make mistakes', 'It means that they choose well for what they care about, given what they know.']], { skill: 'chain' }),
+    { k: 'solve', skill: 'chain', chain: true, grid: GRIDS.t9, ask: 'Nine boxes. Cross out one beaten option at a time, and look again after each cut.', lead: 'Begin with Row. Compare R1 with R2, column by column.', after: () => '(R2, C3), worth 6 and 7. No single glance would have shown you that.' },
+    pick('Your first cut was R1. What did you have to assume?', ['Only that Row thinks clearly', 'Yes. R1 is worse than R2 whatever Col does.'], [['That both think clearly', 'Row\u2019s cut does not depend on Col at all.'], ['That Row can read Col\u2019s mind', 'Row needs no opinion about Col. R2 beats R1 in every column.']], { grid: GRIDS.t9, skill: 'chain' }),
+    pick('Then you cut C1 and C2. What *more* did that need?', ['Col thinks clearly, and knows that Row does', 'Yes. Those cuts work only once R1 is gone, so Col must be sure that Row will not play it.'], [['Nothing more', 'With R1 still there, C1 gives Col 1 and C3 gives 0. Col must know that R1 is out.'], ['That Col has seen Row\u2019s move', 'Col has not seen it. Col has *worked it out*.']], { skill: 'chain', grid: GRIDS.t9 }),
+    { k: 'tell', title: 'The ladder of knowing', grid: GRIDS.t9, view: { rowsOff: [0], colsOff: [0, 1] }, text: 'The last cut, R3, needs Row to know that Col knows that Row thinks clearly. Each step climbs one rung. If the ladder has no end, it is called **common knowledge of rationality**. Real people may climb only a rung or two.' },
     { k: 'solve', skill: 'chain', chain: true, make: () => makeChain(random()), ask: 'A fresh one. Cut until one box is left.' },
-    { k: 'solve', skill: 'chain', canStick: true, grid: GRIDS.t10, ask: 'Now this one. Take care. Can it be done at all?', stuckSay: 'Right. No option is *always* worse here, so crossing out cannot even begin. Some quarrels need a different tool. (If ties were allowed to count, R1 could go. See your Notebook.)' },
+    { k: 'solve', skill: 'chain', open: true, grid: GRIDS.t10, ask: 'Now this one. Can it be solved by crossing out? If so, where does it end? If not, say so.', stuckSay: 'Right. No option is *always* worse here, so crossing out cannot even begin. Some games need a different tool. (If ties were allowed to count, R1 could go, because R3 is never worse and sometimes better. So always say whether ties count.)' },
   ] });
   if (r.won) { mark('chain'); learn('chain', 'stuck'); refresh(); await say('dorrin', 'Not every rock splits, then. Good. The people who trouble me are the ones who hit harder. There are four carved slabs in this hall. Try them.'); }
 }
+/** The four slabs all look alike, so that nothing but the grid itself hints at the answer. */
 const SLABS = {
-  A: ['s1', { chain: true, grid: GRIDS.e2a }], B: ['s2', { chain: true, grid: GRIDS.e2b }],
-  C: ['s3', { canStick: true, ties: true, grid: GRIDS.e2c, stuckSay: 'Right. This one cannot be solved by crossing out. Even if ties count, only R1 and then C2 can go, and four boxes are left standing.' }],
-  D: ['s4', { canStick: true, ties: true, grid: GRIDS.e2d, tieSay: 'If ties do not count, you are right: it stops here. The textbook lets a tie count, and goes on. Compare C3 with C4.', after: () => '(R2, C3). One cut needed a tie: C3 and C4 give Col the same when Row plays R2.' }],
+  A: ['s1', { grid: GRIDS.e2a }], B: ['s2', { grid: GRIDS.e2b }],
+  C: ['s3', { grid: GRIDS.e2c, stuckSay: 'Right. This one cannot be solved by crossing out. Even though ties count, only C3 and then R3 can go, and four boxes are left standing.' }],
+  D: ['s4', { grid: GRIDS.e2d, after: () => '(R2, C3). One cut needed a tie: when Col plays C3, R2 and R4 give Row the same.' }],
 };
 const slab = id => async () => {
-  const [flag, p] = SLABS[id];
+  const [flag, p] = SLABS[id], n = 'ABCD'.indexOf(id) + 1;
   if (!has('chain')) return say('', 'Carved numbers, worn smooth. Dorrin, back near the entrance, may know how to read them.');
-  if (has(flag)) return say('', `Slab ${'ABCD'.indexOf(id) + 1} glows softly. It is solved.`);
-  const r = await fight({ foe: 'golem', name: `Slab ${'ABCD'.indexOf(id) + 1}`, biome: 'cave', intro: `The slab stands up. This is Exercise 11.2(${id.toLowerCase()}) from the textbook, with its own numbers.`, outro: 'The slab sits down again, glowing.', phases: [{ k: 'solve', skill: 'chain', ask: 'Can this be solved by crossing out? If so, where does it end?', ...p }] });
+  if (has(flag)) return say('', `Slab ${n} glows softly. It is solved.`);
+  const r = await fight({ foe: 'golem', name: `Slab ${n}`, biome: 'cave', intro: 'The slab stands up. Some of these four can be solved by crossing out, and some may not be. On these slabs, a tie counts: you may cross out an option that is never better and sometimes worse.', outro: 'The slab sits down again, glowing.', phases: [{ k: 'solve', skill: 'chain', open: true, ties: true, ask: 'Can this be solved by crossing out? If so, where does it end? If not, say so.', ...p }] });
   if (r.won) { mark(flag); if (slabs() === 4) solved('11.2'); refresh(); }
 };
 async function crowns() {
   if (!has('chain')) return say('crownA', 'We are *not* taking visitors. Go and trouble Dorrin.');
   if (has('crowns')) return say('crownB', 'We agreed, in the end. We agree that it is terrible.');
   await say('crownA', 'I choose **A** or **B**. And I will not be told!'); await say('crownB', 'I choose **F** or **G**, whatever that one does!'); await say('crownC', 'And I choose **X** or **Y**. Nobody ever asks *me*.');
-  const names = { who: ['Red', 'Blue', 'Green'], opts: [['A', 'B'], ['F', 'G'], ['X', 'Y']] }, game = { ...names, pay: { '000': [1, 6, 9], '001': [2, 5, 8], '010': [3, 9, 9], '011': [4, 8, 7], 100: [2, 1, 3], 101: [3, 2, 2], 110: [4, 0, 7], 111: [5, 1, 2] } };
-  const r = await fight({ foe: 'hydra', name: 'The Three-Crowned Quarrel', biome: 'cave', intro: 'Three heads, one body, and no agreement.', outro: 'Three heads sigh as one.', phases: [
-    { k: 'tell', title: 'Three numbers in each box', text: 'With three players we need two grids side by side: one for each of Green\u2019s choices. Every box holds three numbers, in the order Red, Blue, Green. To test an option, change *only that player\u2019s* choice and compare *only their* number.' },
-    { k: 'three', skill: 'three', game, ask: 'Cross out beaten options until one ending is left.', after: 'Each crown reasoned well.' },
-    pick('Add up the three numbers at that ending: 2, 1 and 3 make 6. Now try a few other boxes. What do you find?', ['Every other ending adds up to more', 'Yes. Good reasoning by each led to the poorest total. It is the dilemma\u2019s lesson again, with three.'], [['It is the richest ending', 'Red A, Blue G, Green X gives 3, 9 and 9. That makes 21.'], ['All the endings add up to the same', 'Try Red A, Blue F, Green X: 1, 6 and 9 make 16.']], { skill: 'three' }),
-    pick('A careful thinker objects to that adding-up. What could be wrong with it?', ['It assumes that one crown\u2019s 3 is worth the same as another\u2019s 3', 'Right. Comparing different people\u2019s results is disputed. You will meet that argument again in the Council City.'], [['The sum was wrong', 'It was correct. The question is what the total *means*.'], ['Nothing at all', 'Is a gold coin worth as much to a king as to a beggar?']], { skill: 'three' }),
+  const game = CROWNS, see = view => () => threeView(game, view), end = '101';
+  const r = await fight({ foe: 'hydra', name: 'The Three-Crowned Hydra', biome: 'cave', intro: 'Three heads, one body, and no agreement.', outro: 'Three heads sigh as one.', phases: [
+    { k: 'tell', title: 'Three players need two tables', node: see(), text: '**Red** picks the row: A or B. **Blue** picks the column: F or G. **Green** picks which *table* you are in: X or Y. Every box holds three numbers, always in the order Red, Blue, Green, and each player\u2019s numbers keep that player\u2019s color.' },
+    pick('Red plays A, Blue plays G, and Green plays X. What does **Blue** get?', ['3', 'Yes. Table X, row A, column G holds 9, 3, 3. The second number is Blue\u2019s.'], [['9', 'That is Red\u2019s number, the first one. Blue\u2019s is the second, in blue.'], ['1', 'That is in table Y. Green played X, so stay in the first table.']], { node: see(), skill: 'three', hints: ['Find the table first (X). Then find the row (A), and then the column (G).'] }),
+    { k: 'tell', title: 'Testing one player at a time', node: see({ hot: { player: 2, at: ['000', '001'] } }), text: 'To test an option, hold the other two players still and move only one. Here Red stays at A and Blue stays at F, so only Green moves, from table X to table Y. Compare Green\u2019s two lit numbers: **4** in X and **7** in Y. In this case, Y is better for Green.' },
+    pick('Is X worse for Green *every* time? The other three cases are A with G, B with F, and B with G. Compare the green numbers in the same place in the two tables.', ['Yes. Y is higher in all four cases', 'Right: 7 over 4, 6 over 3, 1 over 0, and 7 over 6. So X is beaten, whatever Red and Blue do.'], [['No. X is higher in at least one case', 'Compare only the third numbers. A with G: 3 and 6. B with F: 0 and 1. B with G: 6 and 7.'], ['It cannot be compared across two tables', 'It can. The two tables differ only in what Green does, and that is exactly what we are testing.']], { node: see({ hot: { player: 2, at: ['010', '011', '100', '101', '110', '111'] } }), skill: 'three' }),
+    { k: 'three', skill: 'three', game, ask: 'Now cross out beaten options until one ending is left. You already know the first cut.', after: 'Each crown reasoned well.' },
+    pick('Add up the three numbers at that ending: 3, 2, and 1 make 6. Now add up a few other boxes. What do you find?', ['Every other ending adds up to more', 'Yes. Good reasoning by each led to the poorest total. It is the dilemma\u2019s lesson again, with three.'], [['It is the richest ending', 'Red A, Blue G, Green X gives 9, 3, and 3. That makes 15.'], ['All the endings add up to the same', 'Try Red B, Blue G, Green Y: 2, 0, and 7 make 9.']], { node: see({ mark: end }), skill: 'three' }),
+    pick('A careful thinker objects to that adding-up. What could be wrong with it?', ['It assumes that one crown\u2019s 3 is worth the same as another\u2019s 3', 'Right. Comparing different people\u2019s results is disputed. You will meet that argument again in the Council City.'], [['The sum was wrong', 'It was correct. The question is what the total *means*.'], ['Nothing at all', 'Is a gold coin worth as much to a king as to a beggar?']], { node: see({ mark: end }), skill: 'three' }),
     { k: 'three', skill: 'three', make: makeThreeGame, ask: 'The heads shuffle their crowns. Solve this one.' },
   ] });
   if (r.won) { mark('crowns'); learn('three'); refresh(); }
@@ -134,45 +139,44 @@ async function nock() {
   if (!has('chain')) return say('nock', 'Left foot, right foot, *third* foot. Oh! A visitor. Dorrin first, me later. Or never. Or both.');
   if (has('nock')) return say('nock', 'Seven days I am wise and three days I am not. Today? Guess!');
   await say('nock', ['I play Col! Seven days in ten I think clearly. The other three I try to do as *badly* as I possibly can. It is restful.', 'You play Row. You will not know which Nock you have got. What will you play?']);
+  const both = () => pairs([['Clear-headed Nock (7 days in 10): ends at R2, C3', GRIDS.sane, { mark: [1, 2] }], ['The other Nock (3 days in 10): ends at R2, C2', GRIDS.mad, { mark: [1, 1] }]]);
   const why = 'With a clear-headed Nock, use the numbers as they are. With the other Nock, turn every one of his numbers upside down, because he wants the lowest.';
-  const r = await fight({ foe: 'twin', name: 'The Two Nocks', biome: 'cave', intro: 'Two reflections of Old Nock blink at you from the crystal. This is Exercise 11.10.', outro: 'Both Nocks bow. One falls over on purpose.', phases: [
-    pick('How can you study an opponent who wants the *lowest* result for himself?', ['Draw a second grid with all his numbers turned upside down', 'Yes. Wanting the lowest of 1, 2, 6 is the same as wanting the highest of \u22121, \u22122, \u22126.'], [['You cannot. He is mad', 'He is odd, but perfectly regular. He always wants his lowest number.'], ['Ignore him and hope', 'Three days in ten is too often for hope.']], { why, skill: 'chain' }),
+  const r = await fight({ foe: 'twin', name: 'The Two Nocks', biome: 'cave', intro: 'Two reflections of Old Nock blink at you from the crystal.', outro: 'Both Nocks bow. One falls over on purpose.', phases: [
+    pick('How can you study an opponent who wants the *lowest* result for himself?', ['Draw a second grid with all his numbers turned upside down', 'Yes. In row R2 his numbers are 5, 1, and 6. Wanting the lowest of those is the same as wanting the highest of \u22125, \u22121, and \u22126.'], [['You cannot. He is mad', 'He is odd, but perfectly regular. He always wants his lowest number.'], ['Ignore him and hope', 'Three days in ten is too often for hope.']], { why, grid: GRIDS.sane, skill: 'chain' }),
     { k: 'solve', skill: 'chain', chain: true, grid: GRIDS.sane, ask: 'First, the clear-headed Nock. Solve it.', after: () => '(R2, C3). Against the clear-headed Nock, play R2.' },
-    { k: 'solve', skill: 'chain', chain: true, grid: GRIDS.mad, ask: 'Now the other Nock, with his numbers turned upside down.', after: () => '(R2, C1). He ends up somewhere else, but look at *your* row.' },
-    pick('So what should Row play, given chances of 70 and 30 in 100?', ['R2. It is right against both Nocks, so the chances do not matter', 'Yes. When the same row wins in every case, you need no odds at all.'], [['R2 seven days, R3 three days', 'You do not know which day it is, and R2 is right on every one of them.'], ['It cannot be worked out', 'You have just worked out both cases. Which row did each give?']], { skill: 'chain' }),
-    pick('And if the two grids had pointed to *different* rows?', ['Then weigh each row\u2019s results by the chances, and take the best average', 'Right, as you did with the Mirror Twin. That is when 70 and 30 would matter.'], [['Then always trust the likelier Nock', 'Not always. A rare disaster can outweigh a common small gain.'], ['Then refuse to play', 'Sometimes you must choose anyway. Averages help.']], { skill: 'mirror' }),
+    { k: 'solve', skill: 'chain', chain: true, grid: GRIDS.mad, ask: 'Now the other Nock, with his numbers turned upside down.', after: () => '(R2, C2). He ends up somewhere else, but look at *your* row.' },
+    pick('So what should Row play, given chances of 70 and 30 in 100?', ['R2. It is right against both Nocks, so the chances do not matter', 'Yes. When the same row wins in every case, you need no odds at all.'], [['R2 seven days, R3 three days', 'You do not know which day it is, and R2 is right on every one of them.'], ['It cannot be worked out', 'You have just worked out both cases. Which row did each give?']], { node: both, skill: 'chain' }),
+    pick('And if the two grids had pointed to *different* rows?', ['Then weigh each row\u2019s results by the chances, and take the best average', `Right${has('mirror') ? ', as you did with the Mirror Twin' : ''}. That is when 70 and 30 would matter.`], [['Then always trust the likelier Nock', 'Not always. A rare disaster can outweigh a common small gain.'], ['Then refuse to play', 'Sometimes you must choose anyway. Averages help.']], { node: both, skill: 'mirror' }),
   ] });
   if (r.won) { mark('nock'); solved('11.10'); refresh(); }
 }
 async function pot() {
   if (!has('chain')) return say('sorrel', 'We are playing a family game. Do not lean on the bridge.');
-  if (has('pot')) return say('wren', 'I took the one coin. Ash is still sulking. We could have had *three each*!');
-  await say('sorrel', ['I put one coin in the pot. Wren may take it and end the game, or leave it. Then I add a coin, and Ash may take the pot or leave it.', 'And so on, four moves in all, with a little more each time. Nobody may speak.']);
-  const c = await ask('wren', 'You be me! There is one coin in the pot. What do I do?', ['Take the coin', 'Leave it, and let the pot grow']);
-  await say('ash', c ? 'Ha! I take **two**, and Wren gets nothing. What? It is the *game*.' : 'What? You could have let it grow!');
-  const game = { who: ['Wren', 'Ash'], nodes: [{ p: 0, stop: [1, 0] }, { p: 1, stop: [0, 2] }, { p: 0, stop: [3, 1] }, { p: 1, stop: [2, 4] }], end: [3, 3] };
+  if (has('pot')) return say('wren', 'I took the two coins. Ash is still sulking. We could have had *four each*!');
+  await say('sorrel', ['I put two coins in the pot. Wren may take them and end the game, or leave them. If Wren leaves them, I add more, and Ash may take most of the pot or leave it.', 'And so on, four moves in all, with a little more each time. Nobody may speak.']);
+  const c = await ask('wren', 'You be me! There are two coins in the pot. What do I do?', ['Take the coins', 'Leave them, and let the pot grow']);
+  await say('ash', c ? 'Ha! I take **three**, and Wren gets only one. What? It is the *game*.' : 'What? You could have let it grow!');
+  const game = POT, all = () => turnsView(POT);
   const r = await fight({ foe: 'worm', name: 'The Hundred-Legged Pot', biome: 'cave', intro: 'The pot sprouts legs, one for every move not yet made.', outro: 'It curls up, tail first.', phases: [
-    { k: 'tell', title: 'Start at the tail', text: 'When players take turns and know when the end will come, start from the *last* move. The last player has nobody left to worry about, so their choice is easy. Then step back to the move before it.' },
-    { k: 'turns', skill: 'turns', game, ask: 'Work backwards from move 4. At each move, what would that player do?', after: 'Wren takes one coin at once. Yet both could have had 3.' },
-    pick('Each step was sound, and the result is odd. What does the textbook say about that?', ['The oddness comes from the rules of the game, not from bad reasoning', 'Yes. Under these rules, only someone who does *not* reason this way can end up with more than 1.'], [['The reasoning has a hidden mistake', 'Check each step. At every move, taking gives that player more than leaving would.'], ['The players are too greedy', 'Someone who wanted *fewest* coins could be trapped in the same way by other rules.']], { skill: 'turns' }),
+    { k: 'tell', title: 'Start at the tail', node: all, text: 'When players take turns and know when the end will come, start from the *last* move. The last player has nobody left to worry about, so their choice is easy. Then step back to the move before it.' },
+    { k: 'turns', skill: 'turns', game, ask: 'Work backward from move 4. At each move, what would that player do?', after: 'Wren takes two coins at once. Yet both could have had 4.' },
+    pick('Each step was sound, and yet the result is odd. Where does the oddness come from?', ['From the rules of the game, not from bad reasoning', 'That is the usual answer. Under these rules, only someone who does *not* reason this way can end up with more than 2.'], [['From a hidden mistake in the reasoning', 'Check each step. At every move, taking gives that player more than leaving would.'], ['From players who are too greedy', 'Someone who wanted the *fewest* coins could be trapped in the same way by other rules.']], { node: all, skill: 'turns' }),
     pick('A stranger offers you a fortune, but only if you choose *foolishly*. What does that show?', ['Some rules can make any theory of good choosing look silly', 'Right. The prize is for being foolish, so the trouble lies in the offer.'], [['That being foolish is wise', 'It pays only because of one strange offer. It is no guide to anything else.'], ['That theories of choosing are worthless', 'It shows that you can invent a rule to embarrass *any* theory.']], { skill: 'turns' }),
-    { k: 'turns', skill: 'turns', make: () => BUILD.turns(random())[0].make(), ask: 'A different pot, with different sums. Work backwards.' },
+    { k: 'turns', skill: 'turns', make: () => BUILD.turns(random())[0].make(), ask: 'A different pot, with different numbers. Work backward.' },
   ] });
   if (r.won) { mark('pot'); learn('turns'); refresh(); }
 }
 const ready = () => slabs() === 4 && has('crowns') && has('nock') && has('pot');
-async function bridge() { await say('', ready() ? 'The chain falls away.' : 'A chain bars the bridge. Four links are missing: the slabs, the crowns, the madman and the pot.'); }
+async function bridge() { await say('', ready() ? 'The chain falls away.' : 'A chain bars the bridge. Four links are missing: the slabs, the crowns, Old Nock, and the pot.'); }
 async function colossus() {
   if (has('colossus')) return;
   await say('', 'The far wall opens three eyes. \u201cOne cut is luck. Two is habit. Show me the **whole chain**.\u201d');
-  const r = await fight({ foe: 'colossus', name: 'The Colossus', biome: 'cave', insight: 50, strict: true, intro: 'Every tool from the Hall and the Caverns, with no guidance. Lose every heart and we begin again with fresh puzzles.', outro: 'The Colossus bows, and the stair behind it catches the starlight.', phases: () => [
-    { k: 'solve', skill: 'chain', chain: true, make: () => makeChain(random()), ask: 'Cut until one box is left.' },
-    sortCase(CASES[Math.floor(Math.random() * 3) + 1], 'kinds'),
-    { ...BUILD.chain({ next: () => 1 })[0], ask: 'And this one? Be honest.' },
+  const r = await fight({ foe: 'colossus', name: 'The Colossus', biome: 'cave', insight: 50, strict: true, intro: 'Every tool from the Hall and the Caverns, with no guidance. Lose every heart and we begin again with fresh puzzles.', outro: 'The Colossus bows, and the stair behind it catches the starlight.', phases: () => { const [one, two] = random().shuffle([solvable(), stuck()]); return [
+    one, sortCase(CASES[Math.floor(Math.random() * 3) + 1], 'kinds'), two,
     { k: 'three', skill: 'three', make: makeThreeGame, ask: 'Three rulers, one ending. Find it.' },
     BUILD.turns(random())[0],
     pick('What does **common knowledge of rationality** mean?', ['All think clearly, all know it, all know that all know it, and so on', 'Yes, the whole endless ladder.'], [['Everyone has read the same books', 'It is about what the players know of *each other*.'], ['Everyone thinks clearly', 'That is only the first rung. Do they know it of each other?'], ['Everyone is selfish and knows it', 'Rational does not mean selfish.']], { skill: 'chain' }),
-  ] });
+  ]; } });
   if (r.won) { mark('colossus'); sfx('gate'); refresh(); }
 }
 
@@ -184,7 +188,7 @@ export async function forge() {
     { k: 'sort', skill: 'kinds', ask: 'The race to build AI, as this report describes it', items: [
       { q: 'How many players?', opts: ['Two', 'More than two'], ok: 1, why: 'Several companies and many countries, though the report often treats the US and China as the main pair.' },
       { q: 'Is it win-lose?', opts: ['Yes', 'No'], ok: 1, why: 'The report fears endings where nearly everyone loses together. That cannot happen in a win-lose game.' },
-      { q: 'Is there someone above all the players who can enforce a deal?', opts: ['Yes', 'No'], ok: 1, why: 'The report says no such authority exists, even under its own favoured plan.' },
+      { q: 'Is there someone above all the players who can enforce a deal?', opts: ['Yes', 'No'], ok: 1, why: 'The report says no such authority exists, even under its own favored plan.' },
       { q: 'Can each player see everything the others are doing?', opts: ['Yes', 'No'], ok: 1, why: 'The report expects more secrecy as the race tightens. So this is not perfect information.' }] },
     pick('In a dilemma played *again and again*, answering in kind can pay. Does that hope apply here?', ['Partly. There are many rounds, but one round could be the last', 'That is an honest answer. If someone\u2019s lead grows large enough, there may be no next round in which to answer. You will study this properly in the Port of Bargains.'], [['Fully. There will always be another round', 'The report fears a point after which some players can no longer answer back.'], ['Not at all. It is a single move', 'Companies and countries choose again every month. There are many rounds before any last one.']], { skill: 'kinds' }),
     pick('A ruler says: \u201cIt is us or them. One wins and one loses.\u201d What should a Strategist say?', ['Check that. If both can lose together, thinking win-lose hides the endings that are better for both', 'Yes. The report calls such thinking a trap that can make itself come true. Whether it *is* one here is a question about the facts, so ask for them.'], [['Agree. Rivals are always in a win-lose game', 'Rowan and Colm were rivals of a sort. Could both do better at once?'], ['Disagree. Rivals can always be trusted', 'That goes too far the other way. You have seen promises fail.']], { skill: 'kinds' }),
@@ -196,7 +200,7 @@ export async function forge() {
 }
 async function finish() {
   await say('ilse', 'Four riddles, as before. Then rest.'); const right = await quiz('after2'); mark('done2'); refresh(); sfx('win');
-  await results('Region 2 complete: Hall and Caverns', '2', right, ['You can name the kind of a game, cross out options in turns, see when that tool fails, handle three players, and think backwards. You answered Exercises 11.2, 11.5 and 11.10.', 'Next: take the **west road** from the river to the **Duel Arena**.']);
+  await results('Region 2 complete: Hall and Caverns', '2', right, ['You can name the kind of a game, cross out options in turns, see when that tool fails, handle three players, and think backward.', 'Next: take the **west road** from the river to the **Duel Arena**.']);
   enter('village', 7, 6, 'up');
 }
 

@@ -82,7 +82,7 @@ export function makeDominant(r, names) {
   }
 }
 
-/* ---------- chapter 11 puzzles ---------- */
+/* ---------- Regions 2 and 3 ---------- */
 const table = (r, n, m, f) => Array.from({ length: n }, () => Array.from({ length: m }, f));
 const label = (cells, extra) => ({ rows: cells.map((_, i) => 'R' + (i + 1)), cols: cells[0].map((_, i) => 'C' + (i + 1)), cells, plain: true, ...extra });
 const until = (make, good) => { for (let i = 0; i < 200000; i++) { const g = make(); if (good(g)) return g; } throw new Error('no puzzle found'); };
@@ -107,7 +107,7 @@ export const makeTurns = (r, who) => until(() => ({ who, nodes: [0, 1, 0, 1].map
   const all = [...t.nodes.map(n => n.stop), t.end]; if ([0, 1].some(i => new Set(all.map(x => x[i])).size < 5)) return false; const b = backward(t); return b.stopsAt === 1 || b.stopsAt === 2;
 });
 
-/* ---------- chapter 12 puzzles ---------- */
+/* ---------- Regions 4 to 6 ---------- */
 export const makeNash = (r, want) => until(() => label(table(r, 3, 3, () => [r.int(0, 9), r.int(0, 9)])), g => {
   // No ties for best, so every column and row has exactly one star each.
   const one = [0, 1, 2].every(i => bestRows(g, i).length === 1 && bestCols(g, i).length === 1); return one && pureEquilibria(g).length === want;

@@ -2,7 +2,7 @@
 const KEY = 'crown-of-equilibrium';
 export const VERSION = 1;
 export const fresh = () => ({
-  version: VERSION, started: false, map: 'village', x: 6, y: 6, dir: 'down', from: 'keep',
+  version: VERSION, started: false, map: 'village', x: 6, y: 6, dir: 'down', from: 'keep', road: 'full',
   flags: {}, tools: [], codex: [], insight: 0, skills: {}, answers: {}, quiz: {}, notes: [],
   settings: { music: .6, sfx: .8, text: 1, calm: false, notes: true },
 });
@@ -18,6 +18,7 @@ export function clean(raw) {
     if (v === undefined || v === null || typeof v !== typeof f[k] || Array.isArray(v) !== Array.isArray(f[k])) continue;
     f[k] = k === 'settings' ? { ...f[k], ...v } : v;
   }
+  if (f.road !== 'short') f.road = 'full';
   f.notes = f.notes.filter(n => n && typeof n.text === 'string').map(n => Object.fromEntries(['id', 'text', 'where', 'screen', 'version', 'at'].map(k => [k, String(n[k] ?? '')])));
   return f;
 }
@@ -36,3 +37,5 @@ export function restore(text) { let s = null; try { s = clean(JSON.parse(text));
 export const saveText = () => JSON.stringify(state);
 export const has = f => !!state.flags[f];
 export const mark = f => { state.flags[f] = true; save(); };
+/** On the short road, the player skips side topics that the argument about AI does not need. */
+export const short = () => state.road === 'short';

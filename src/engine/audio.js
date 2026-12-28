@@ -32,6 +32,12 @@ const SONGS = {
   marsh: T(74, `E4 - - G4 - - F#4 - - D4 - - E4 - - - B3 - - E4 - - G4 - F#4 - D4 - E4 - - -
     A4 - - B4 - - G4 - - F#4 - - E4 - - - D4 - - F#4 - - A4 - G4 - F#4 - E4 - - -`,
   `E2 - - - B2 - - - C3 - - - G2 - - - A2 - - - E2 - - - B2 - - - E2 - - -`),
+  city: T(104, `D4 - F#4 A4 D5 - A4 - B4 - A4 F#4 G4 - - - E4 - G4 B4 A4 - F#4 - E4 - F#4 - D4 - - -
+    F#4 - A4 D5 F#5 - D5 - E5 - C#5 A4 B4 - - - G4 - B4 D5 C#5 - A4 - B4 - C#5 - D5 - - -`,
+  `D3 - A2 - D3 - A2 - G2 - D3 - G2 - D3 - E2 - B2 - A2 - E3 - A2 - C#3 - D3 - A2 -`),
+  tower: T(80, `F#4 - - C#5 - - A4 - G#4 - F#4 - E4 - - - D4 - - A4 - - F#4 - E4 - C#4 - F#4 - - -
+    A4 - - E5 - - C#5 - B4 - A4 - G#4 - - - F#4 - A4 - B4 - G#4 - E4 - C#4 - F#4 - - -`,
+  `F#2 - C#3 - F#2 - C#3 - D3 - A2 - D3 - A2 - A2 - E3 - A2 - E3 - C#3 - G#2 - F#2 - C#3 -`),
   battle: T(150, `E4 E4 G4 E4 B4 - A4 G4 E4 E4 G4 E4 D4 - E4 F#4 E4 E4 G4 E4 B4 - D5 B4 C5 B4 A4 F#4 G4 - - -
     B4 - D5 - E5 - D5 B4 A4 - G4 A4 B4 - - - C5 - B4 A4 G4 - F#4 G4 A4 G4 F#4 D#4 E4 - - -`,
   `E2 E3 E2 E3 E2 E3 E2 E3 C2 C3 C2 C3 D2 D3 D2 D3 A2 A3 A2 A3 C3 C2 C3 C2 B2 B3 B2 B3 E2 E3 E2 B2`, 'square'),

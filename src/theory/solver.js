@@ -225,7 +225,7 @@ export function backward({ nodes, end }) {
   return { plan, value, stopsAt: plan.indexOf('stop') };
 }
 
-/* ---------- chapter 12 ---------- */
+/* ---------- Regions 4 to 6 ---------- */
 /** Nash's way to split a prize: the split whose two values, multiplied together, are largest. */
 export function bestSplit(splits) { let best = 0; splits.forEach(([a, b], i) => { if (a * b > splits[best][0] * splits[best][1] + EPS) best = i; }); return best; }
 

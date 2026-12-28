@@ -178,8 +178,8 @@ T..hwDh.....hDwh....hwDh...T
 T..........................T
 T..........................T
 T....*...............*.....T
-:::::::::::::::::::::::::::T
-:::::::::::::::::::::::::::T
+::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::
 T............::............T
 T............::............T
 ~~~~~~~~~~~~~==~~~~~~~~~~~~~
@@ -213,6 +213,66 @@ WWWWyyyyyyWWWWWWyyyyyyWWWW
 WWWWyyyyyyWWWWWWyyyyyyWWWW
 WWWWWyyyyWWWWWWWWyyyyWWWWW
 WWWWWWWWWWWWWWWWWWWWWWWWWW` },
+  city: {
+    name: 'The Council City', music: 'city', biome: 'city',
+    rows: `
+###########SS###########
+######t____cc____t######
+######_____cc_____######
+######_____cc_____######
+######_____cc_____######
+######t____cc____t######
+###########cc###########
+T..rrrr....::....rrrr..T
+T..rrrr....::....rrrr..T
+T..hwDh....::....hDwh..T
+T.....:::::::::::::....T
+T..*..:::::::::::::..*.T
+::::::::::::::::::::::::
+::::::::::::::::::::::::
+T.....:::::::::::::....T
+T..,,.....::::......,,.T
+T.,,,,.............,,,.T
+T......................T
+TTTTTTTTTTTTTTTTTTTTTTTT` },
+  tower: {
+    name: 'The Mirror Tower', music: 'tower', biome: 'tower',
+    rows: `
+##########SS##########
+####t_____cc_____t####
+####______cc______####
+####______cc______####
+####t_____cc_____t####
+##########cc##########
+#t______#_cc_#______t#
+#_______#_cc_#_______#
+#_________cc_________#
+#_______#_cc_#_______#
+#########_cc_#########
+#t______#_cc_#______t#
+#_______#_cc_#_______#
+#_________cc_________#
+#_______#_cc_#_______#
+##########cc##########
+#t________cc________t#
+#_________cc_________#
+#_________cc_________#
+##########SS##########` },
+  crossroads: {
+    name: 'The Crossroads', music: 'star', biome: 'star',
+    rows: `
+xxxxxxxxxxxxxxx
+xxxxxaaaaaxxxxx
+xxxaaaaaaaaaxxx
+xxaaaaaaaaaaaxx
+xxaaaaaaaaaaaxx
+xxaaaaaaaaaaaxx
+xxaaaaaaaaaaaxx
+xxxaaaaaaaaaxxx
+xxxxxaaaaaxxxxx
+xxxxxxaaaxxxxxx
+xxxxxxSSSxxxxxx
+xxxxxxxxxxxxxxx` },
   overlook: {
     name: 'The Star-Forge', music: 'star', biome: 'star',
     rows: `

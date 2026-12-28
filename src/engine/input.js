@@ -10,6 +10,12 @@ export const releaseAll = () => { held.length = 0; quick = null; };
 const press = d => { if (!held.includes(d)) { held.push(d); quick = d; } };
 const release = d => { const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); };
 
+/** A game screen should not zoom or open menus under the player's fingers. Text boxes still behave normally. */
+export function noZoom() {
+  const typing = e => e.target.closest?.('textarea, input');
+  for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => { if (!typing(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
+}
 export function initInput({ onAct, onMenu, isWalking }) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !isWalking()) return;
@@ -20,6 +26,7 @@ export function initInput({ onAct, onMenu, isWalking }) {
   });
   addEventListener('keyup', e => { if (KEYS[e.key]) release(KEYS[e.key]); });
   addEventListener('blur', releaseAll);
+  noZoom();
   const pad = document.getElementById('pad');
   const follow = e => {
     const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2;

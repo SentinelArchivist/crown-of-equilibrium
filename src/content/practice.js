@@ -1,8 +1,11 @@
 // Fresh puzzles for wandering monsters, one builder for each idea.
 import { makeNash, makeBothMix, makeClash, makeHawks, makeChain, makeStuck, makeThree, makeTurns, makeSaddle, makeNoSaddle, makeMix, makeGrid, makeDominant, makeLopsidedDilemma, rng } from '../theory/generate.js';
 import { matchedValue, patience, bestSplit, mixed2x2 } from '../theory/solver.js';
-import { GRIDS } from './codex.js';
+import { GRIDS, RULES } from './codex.js';
 import { frac } from '../battle/more.js';
+import { rankView } from '../battle/votes.js';
+import { champion, circle, majority, totals, best } from '../theory/votes.js';
+import { once } from '../theory/prospect.js';
 import { num } from '../battle/gridview.js';
 
 const TALES = [
@@ -16,7 +19,7 @@ export const random = () => rng(Math.floor(Math.random() * 2 ** 31));
 export const TALKS = [
   { ask: 'Two farms share a well. For each, taking extra water is better whatever the other does. They shake hands on fair shares, once, with no one to enforce it. What do two clear-headed farmers do?', good: 'Both take extra water', bad: [['Both keep the handshake', 'The handshake moved no numbers. Taking extra still pays each of them more.'], ['Only the greedier one takes extra', 'Greed is not the cause. Taking extra is the better choice for *both* of them.']], why: 'Nothing enforces the handshake, so taking extra is still better for each, whatever the other does.' },
   { ask: 'Which of these would really change a one-time dilemma?', good: 'A fine that is always collected from anyone who breaks the deal', bad: [['A second meeting to repeat the promise', 'Repeating a promise still moves no numbers.'], ['A reminder that both would be better off', 'Both already know that. Knowing it does not change either one\u2019s best choice.']], why: 'A fine that is really collected lowers the reward for breaking the deal. New numbers, new game.' },
-  { ask: 'A guild master says: \u201cIf only our members were *more* rational, they would escape the dilemma.\u201d Is that right?', good: 'No. Clear thinking is what leads them there', bad: [['Yes. Clever people always find the best ending', 'Each is already choosing well for themselves. That is exactly how they land in the poor ending.'], ['Yes, if they also trust each other', 'Even with full trust that the other will cooperate, not cooperating still pays more.']], why: 'In a dilemma each player reasons correctly. The trouble is the shape of the numbers.' },
+  { ask: 'A guild master says: \u201cIf only our members were *more* rational, they would escape the dilemma.\u201d Is that right?', good: 'No. Clear thinking is what leads them there', bad: [['Yes. Clever people always find the best ending', 'Each is already choosing well for themselves. That is exactly how they land in the poor ending.'], ['Yes, if they also trust each other', 'Even with full trust that the other will cooperate, not cooperating still pays more.']], why: 'In a dilemma each player reasons correctly. The trouble is the pattern of the numbers.' },
   { ask: 'Someone objects: \u201cBut if I betray my partner, their friends will take revenge!\u201d What should a Strategist say?', good: 'Then the numbers are different, so it is a different game', bad: [['Revenge is not rational, so ignore it', 'If revenge would really happen, it matters to you. It belongs in the numbers.'], ['It makes no difference to the dilemma', 'It would. If betrayal costs enough, it stops being the better choice.']], why: 'Anything a player truly cares about belongs in the grid. Add revenge and the grid may no longer be a dilemma.' },
 ];
 const pickOf = (t, skill) => ({ k: 'pick', skill, ask: t.ask, why: t.why, options: [{ t: t.good, ok: true, say: t.why }, ...t.bad.map(([x, say]) => ({ t: x, say }))] });
@@ -46,14 +49,56 @@ const KIND_SAY = {
 const KIND_ASK = { dilemma: 'Which one is a prisoner\u2019s **dilemma**?', trust: 'Which one is a problem of **trust**, like the stag hunt?', chicken: 'Which one is a game of **nerve**, like the carts?', clash: 'Which one is a **clash of wishes**, like the festival?' };
 export const SAYINGS = [
   ['The careless foundry made more money than the careful one.', 0, 'A claim about what happened. You could check the books.'], ['The careless foundry should be closed.', 1, '\u201cShould\u201d: this says what ought to be done.'],
-  ['Two clear-headed bargainers would split the prize evenly.', 0, 'A claim about what such people *would* do. It says nothing yet about what is fair.'], ['An even split is the fair one.', 1, '\u201cFair\u201d is a judgement of right and wrong.'],
+  ['Two clear-headed bargainers would split the prize evenly.', 0, 'A claim about what such people *would* do. It says nothing yet about what is fair.'], ['An even split is the fair one.', 1, '\u201cFair\u201d is a judgment of right and wrong.'],
   ['Hawks make up a fifth of the flock.', 0, 'You could count them.'], ['It is wrong to break a promise, even when it pays.', 1, '\u201cWrong\u201d: a moral claim, whatever the numbers say.'],
-  ['Most people keep promises when someone is watching.', 0, 'A claim about behaviour, true or false.'], ['Nobody may be made to carry a risk they never agreed to.', 1, '\u201cMay\u201d here means what is permitted: a moral claim.'],
+  ['Most people keep promises when someone is watching.', 0, 'A claim about behavior, true or false.'], ['Nobody may be made to carry a risk they never agreed to.', 1, '\u201cMay\u201d here means what is permitted: a moral claim.'],
   ['If you want to win, let the die choose.', 0, 'It says what works *if* you have that aim. It does not say that you ought to have it.'], ['We owe something to people who are not yet born.', 1, '\u201cOwe\u201d: a claim about duty.'],
 ];
 export const oughtSort = (r, list = SAYINGS, n = 4) => ({ k: 'sort', skill: 'ought', ask: 'Fact or value? Decide for each line.', items: r.shuffle(list).slice(0, n).map(([q, ok, why]) => ({ q, opts: ['About what is so', 'About what ought to be'], ok, why })) });
 
+/** Two puzzles that look exactly alike until they are worked out: one can be solved by crossing out, and the other cannot. */
+const CAN = 'Can this grid be solved by crossing out? If so, where does it end? If not, say so. (Ties do not count.)';
+export const solvable = () => ({ k: 'solve', skill: 'chain', open: true, ask: CAN, make: () => makeChain(random()) });
+export const stuck = () => ({ k: 'solve', skill: 'chain', open: true, ask: CAN, make: () => makeStuck(random()), stuckSay: 'Right. Every option does better against something, so crossing out cannot begin.' });
+
+const TRIOS = [['Mill', 'Barn', 'Inn'], ['Bread', 'Soup', 'Pie'], ['Harp', 'Drum', 'Flute'], ['Owl', 'Fox', 'Hare']], VOICES = [['Kit', 'Lou', 'Max'], ['Pim', 'Rae', 'Sol'], ['Una', 'Vic', 'Wes']], ORDERS = ['abc', 'acb', 'bac', 'bca', 'cab', 'cba'];
+/** Three voters and three options. About four in ten go in a circle, so that nobody can guess. */
+export function makeBallot(r) {
+  const [a, b, c] = r.shuffle(r.pick(TRIOS)), who = r.pick(VOICES), want = r.next() < .4;
+  for (;;) { const voters = who.map(name => ({ name, order: r.pick(ORDERS) })); if (circle(voters) === want && new Set(voters.map(v => v.order)).size > 1) return { voters, names: { a, b, c } }; }
+}
+/** Ways of deciding, and the one fair rule that each of them breaks. */
+const METHODS = [
+  ['The oldest member\u2019s list always becomes the group\u2019s list.', 0, 'Only one person counts.'], ['Whatever the queen prefers, the country prefers.', 0, 'The queen\u2019s list always wins.'],
+  ['The group votes on pairs, and sometimes ends up with A over B, B over C, and C over A.', 1, 'A circle is not an order.'], ['On hard questions, the method gives no list at all.', 1, 'The group is left without an order.'],
+  ['The old plan always stays first, even when everybody prefers the new one.', 2, 'Everybody agrees, and the group ignores it.'], ['The group\u2019s list was carved in stone long ago, and nobody\u2019s wishes can change it.', 2, 'Even if everybody agreed, the list would stay the same.'],
+  ['Moving a hopeless third plan up or down can swap the first two.', 3, 'The order of two plans hangs on a third one.'], ['When a new candidate enters, some voters\u2019 points shift, and the leader falls behind, though nobody changed their mind about the first two.', 3, 'A newcomer decided a contest between two others.'],
+];
+const ruleQ = ([text, k, why]) => ({ k: 'pick', skill: 'rules', keep: true, ask: `\u201c${text}\u201d Which fair rule does that break?`, why, options: RULES.map((t, i) => ({ t, ok: i === k, say: i === k ? `Yes. ${why}` : ['That rule is about one person always getting their way.', 'That rule is about ending with a proper list, with no circles.', 'That rule is about what happens when *everybody* agrees.', 'That rule is about a third option changing the order of two others.'][i] })) });
+
+/** Everyday cases, and the pull at work in each. */
+export const PULLS = ['The pull of a sure thing', 'A tiny chance, misjudged', 'Gain or loss: the frame', 'Likes that go in a circle'];
+const PULL_CASES = [
+  ['A trader turns down a 95 in 100 chance of 1,000 coins, and takes 800 for certain. When the chances are 19 in 100 and 20 in 100 instead, she goes for the 1,000.', 0, 'Both chances were cut to a fifth. Only the certainty was lost.'], ['A town pays a fortune to cut a danger from 1 in 100 to zero. It would pay very little to cut it from 11 in 100 to 10.', 0, 'Both cut the danger by the same amount. But \u201czero\u201d feels special.'],
+  ['A man buys a ticket with 1 chance in ten million, because \u201cthe prize is twice as big as last week.\u201d The chance had been halved, and he did not notice.', 1, 'Both chances feel like \u201ctiny\u201d, so only the prize was compared.'], ['A sailor is told of a danger of 1 in a million, and then that it is really 1 in a thousand. \u201cStill tiny,\u201d he says.', 1, 'It became a thousand times more likely, and felt the same.'],
+  ['Told that a plan \u201csaves 200 of 600 villagers,\u201d the council loves it. Told that \u201c400 of 600 will be lost,\u201d the council hates it.', 2, 'It is one plan, described twice.'], ['A gambler who is 50 coins down makes a wild bet to get back to zero. On a day when she is 50 up, she would never make it.', 2, 'She judges the bet by where she started, and not by where it leads.'],
+  ['A buyer likes the red cart better than the blue, the blue better than the green, and the green better than the red. A seller keeps offering him trades.', 3, 'He can be led around forever, paying each time.'], ['A cook prefers soup to pie, and pie to fish. Offered fish or soup, he takes the fish.', 3, 'Soup over pie, pie over fish, and fish over soup.'],
+];
+const pullQ = ([text, k, why]) => ({ k: 'pick', skill: 'pulls', keep: true, ask: `${text} *Which pull is at work?*`, why, options: PULLS.map((t, i) => ({ t, ok: i === k, say: i === k ? `Yes. ${why}` : ['Is anything *certain* here, or cut to zero?', 'Is somebody treating two very small chances as if they were alike?', 'Is the same result being described, or felt, in two ways?', 'Try to put the likes in order, from best to worst. Can you?'][i] })) });
+const coins = x => x.toLocaleString('en-US');
+
 export const BUILD = {
+  same(r) {
+    // The first choice is given. The second pair is the first with both chances cut in the same proportion.
+    const [p, k] = r.pick([[80, 4], [80, 5], [90, 2], [75, 5], [60, 4], [90, 10], [50, 5]]), big = r.pick([400, 600, 1000, 1500]), small = r.pick([.5, .6, .75]) * big, sure = r.next() < .5, first = 100 / k, second = p / k;
+    const A = `The ${first} in 100 chance of ${coins(small)}`, B = `The ${second} in 100 chance of ${coins(big)}`, why = `Both chances were cut in the same proportion: 100 to ${first}, and ${p} to ${second}. So the second pair is the first one, behind a door that opens 1 time in ${k}.`;
+    return [{ k: 'pick', skill: 'same', keep: true, ask: `Somebody would rather have **${sure ? `${coins(small)} coins for sure` : `a ${p} in 100 chance of ${coins(big)} coins`}** than ${sure ? `a ${p} in 100 chance of ${coins(big)}` : `${coins(small)} for sure`}. Which of these fits that choice?`, why, hints: ['Divide each new chance by the old one. What do you get?', why], options: [[A, sure], [B, !sure], ['Neither. The two pairs have nothing to do with each other', false]].map(([t, ok]) => ({ t, ok, say: ok ? `Yes. ${why}` : why })) }];
+  },
+  risks(r) {
+    const [p, n] = r.pick([[1, 10], [1, 50], [1, 100], [2, 20], [2, 50], [5, 10], [5, 20], [10, 5], [10, 10], [20, 5]]), right = Math.round(100 * once(p / 100, n)), wrong = [...new Set([p, Math.min(100, p * n), 100 - right, Math.round(right / 3)])].filter(x => Math.abs(x - right) > 3).slice(0, 3), why = `Staying safe every time has a chance of ${100 - p} in 100, multiplied by itself ${n} times. That leaves about ${100 - right} in 100. So the chance of at least one failure is about ${right} in 100.`;
+    return [{ k: 'pick', skill: 'risks', ask: `Something goes wrong **${p} time${p === 1 ? '' : 's'} in 100**. You do it **${n} times**. About how likely is it to go wrong at least once?`, why, hints: ['It is more than one try\u2019s chance, and a little less than all the tries added up.', why], options: [right, ...wrong].map(x => ({ t: `About ${x} in 100`, ok: x === right, say: x === right ? `Yes. ${why}` : x === p ? `That is the chance for *one* try. ${why}` : x === Math.min(100, p * n) ? `Adding the chances goes too far, because it counts some failures twice. ${why}` : why })) }];
+  },
+  pulls: Object.assign(r => [pullQ(r.pick(PULL_CASES))], { three: r => r.shuffle([0, 1, 2, 3]).slice(0, 3).map(k => pullQ(r.pick(PULL_CASES.filter(c => c[1] === k)))) }),
   nash(r) { const n = r.pick([1, 2, 2]); return [{ k: 'nash', skill: 'nash', make: () => makeNash(random(), n) }]; },
   names(r) {
     const kinds = r.shuffle(['dilemma', 'trust', 'chicken', 'clash']).slice(0, 3), want = r.pick(kinds), t = r.pick(TALES), who = { a: 'Row', b: 'Col' };
@@ -79,10 +124,23 @@ export const BUILD = {
     return [choice('ess', 'Hawks and doves share a marsh. What share of hawks is stable?', right, w.map(x => [x, `At that share, work out the average for a hawk and for a dove. One of them would do better, and so would spread.`]), `At a share of ${right}, hawks and doves do equally well: ${num(+(q * g.cells[0][0][0] + (1 - q) * g.cells[0][1][0]).toFixed(2))} each.`, { grid: g })];
   },
   ought(r) { return [oughtSort(r)]; },
+  vote(r) {
+    const d = makeBallot(r), w = champion(d.voters), all = ['a', 'b', 'c'], why = `Count heads: ${[['a', 'b'], ['b', 'c'], ['c', 'a']].map(([x, y]) => (majority(d.voters, x, y) > 0 ? `${d.names[x]} beats ${d.names[y]}` : `${d.names[y]} beats ${d.names[x]}`)).join(', ')}.`;
+    return [{ k: 'pick', skill: 'vote', keep: true, node: () => rankView(d), ask: 'Every pair is put to a majority vote. Which one beats both of the others?', why, options: [...all.map(x => ({ t: d.names[x], ok: x === w, say: why })), { t: 'None. It goes in a circle', ok: w === null, say: why }] }];
+  },
+  rules: Object.assign(r => [ruleQ(r.pick(METHODS))], { pair: r => { const [a, b] = r.shuffle([0, 1, 2, 3]); return [a, b].map(k => ruleQ(r.pick(METHODS.filter(m => m[1] === k)))); } }),
+  group(r) {
+    const who = r.pick(VOICES), rows = ['Plan 1', 'Plan 2', 'Plan 3'], worst = r.next() < .5;
+    for (;;) {
+      const cells = rows.map(() => who.map(() => r.int(0, 10))), sum = totals(cells), low = cells.map(l => Math.min(...l)), a = best(sum), b = best(low); if (a.length > 1 || b.length > 1 || a[0] === b[0]) continue;
+      const k = worst ? b[0] : a[0], why = worst ? `The lowest number in each row: ${low.map((n, i) => `${rows[i]} ${n}`).join(', ')}.` : `Each row added up: ${sum.map((n, i) => `${rows[i]} ${n}`).join(', ')}.`;
+      return [{ k: 'pick', skill: 'group', keep: true, grid: { rows, cols: who, plain: true, single: true, who: ['You', 'They'], note: 'Each number is how well that person would do.', cells: cells.map(l => l.map(n => [n, 0])) }, ask: worst ? 'Which plan is best for *whoever ends up worst off*?' : 'If everybody counts the same, which plan has the largest *total*?', why, options: rows.map((t, i) => ({ t, ok: i === k, say: `${why}${i !== k && i === (worst ? a[0] : b[0]) ? (worst ? ' That plan has the largest total, but look for the row whose lowest number is highest.' : ' That plan is best for the worst-off, but add up the whole row.') : ''}` })) }];
+    }
+  },
   kinds(r) { return [sortCase(r.pick(CASES), 'kinds')]; },
-  chain(r) { return r.next() < .7 ? [{ k: 'solve', skill: 'chain', chain: true, make: () => makeChain(random()), ask: 'Cross out beaten options, one at a time, until one box is left.' }] : [{ k: 'solve', skill: 'chain', canStick: true, make: () => makeStuck(random()), ask: 'Can this grid be solved by crossing out?', stuckSay: 'Right. Every option does better against something, so crossing out cannot begin.' }]; },
+  chain(r) { return [r.next() < .6 ? solvable() : stuck()]; },
   three() { return [{ k: 'three', skill: 'three', ask: 'Three rulers. Cross out beaten options until one ending is left.', make: () => makeThree(random(), TRIO, TRIO_OPTS) }]; },
-  turns(r) { const who = r.pick(POT); return [{ k: 'turns', skill: 'turns', ask: 'Work backwards. Who ends the game, and when?', make: () => makeTurns(random(), who) }]; },
+  turns(r) { const who = r.pick(POT); return [{ k: 'turns', skill: 'turns', ask: 'Work backward. Who ends the game, and when?', make: () => makeTurns(random(), who) }]; },
   minimax(r) { return [r.next() < .65 ? { k: 'minimax', skill: 'minimax', ask: 'Is there a steady box? Prove it.', make: () => makeSaddle(random()) } : { k: 'minimax', skill: 'minimax', ask: 'Is there a steady box? Prove it.', make: () => makeNoSaddle(random()) }]; },
   mix() { return [{ k: 'mix', skill: 'mix', make: () => makeMix(random()) }]; },
   read(r) {

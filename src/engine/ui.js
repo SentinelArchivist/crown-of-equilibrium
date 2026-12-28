@@ -14,17 +14,23 @@ export const WHO = {
   ilse: 'Ilse the Reckoner', bram: 'Bram', odette: 'Odette', rowan: 'Rowan', colm: 'Colm', warden: 'The Warden', foreman: 'Foreman Gudge',
   carter: 'Old Tansy', child: 'Pip', queen: 'The Queen of Aster', king: 'The King of Vane', twin: 'The Mirror Twin', judge: 'The Magistrate', hero: 'You',
   quill: 'Quill the Archivist', dorrin: 'Dorrin', crownA: 'The Red Crown', crownB: 'The Blue Crown', crownC: 'The Green Crown', nock: 'Old Nock', wren: 'Wren', ash: 'Ash', sorrel: 'Sorrel',
-  ottoline: 'Marshal Ottoline', harl: 'Harl', ivo: 'Ivo', lyra: 'Lyra', tam: 'Tam', dax: 'Dax', roe: 'Roe', moss: 'Moss, keeper of stones', marin: 'Harbourmaster Marin', pell: 'Pell', quoll: 'Quoll', inka: 'Inka the Notary', corin: 'Corin', maro: 'Maro the Watcher', edda: 'Edda the Hermit', gwen: 'Gwen', brock: 'Brock',
+  ottoline: 'Marshal Ottoline', harl: 'Harl', ivo: 'Ivo', lyra: 'Lyra', tam: 'Tam', dax: 'Dax', roe: 'Roe', moss: 'Moss, keeper of stones', marin: 'Harbormaster Marin', pell: 'Pell', quoll: 'Quoll', inka: 'Inka the Notary', corin: 'Corin', maro: 'Maro the Watcher', edda: 'Edda the Hermit', gwen: 'Gwen', brock: 'Brock',
   sable: 'Sable', fenn: 'Fenn', hale: 'General Hale', vey: 'General Vey',
+  aldith: 'Aldith, Clerk of the Council', posy: 'Posy', jory: 'Jory', olwen: 'Olwen', tobias: 'Tobias the Teller', kell: 'Kell', dunstan: 'Dunstan', wilma: 'Wilma', ansel: 'Ansel the Almoner',
+  iris: 'Iris, keeper of mirrors', mott: 'Mott', pia: 'Pia', grete: 'Grete the painter', linus: 'Linus the lens-grinder', odo: 'Odo the peddler', ysolde: 'Ysolde, once a judge',
 };
 const layer = $('layer');
 function show(node, mid) { layer.replaceChildren(node); layer.classList.toggle('mid', !!mid); if (mid) $('toast').classList.remove('on'); }
+/** Draws the speaker's portrait again after the phone has had the game in the background. */
+let portrait = null;
+export function repaintPortrait() { if (portrait?.c.isConnected) drawFace(portrait.c, portrait.who); }
+function drawFace(c, who) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); g.drawImage(person(who), 0, 1, 16, 15, 0, 1, 16, 15); }
 export function closeLayer() { layer.replaceChildren(); layer.classList.remove('mid'); }
 
 function speechBox(who, text, extra) {
   const box = el('section', 'win talk'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', WHO[who] || 'Message');
   if (WHO[who]) {
-    const c = el('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(person(who), 0, 1, 16, 15, 0, 1, 16, 15);
+    const c = el('canvas'); c.width = c.height = 16; drawFace(c, who); portrait = { c, who };
     const right = el('div'); right.append(el('p', 'who', esc(WHO[who])), el('p', 'text', rich(text))); box.append(c, right);
   } else box.append(el('p', 'text full', rich(text)));
   // Words appear one after another, like an old adventure game.
