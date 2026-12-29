@@ -1,12 +1,15 @@
 // More kinds of battle step: sorting, three players, taking turns, win-lose grids, mixing, and duels.
-import { el, rich, esc, button } from '../engine/ui.js';
+import { el, rich, esc, button, counter } from '../engine/ui.js';
 import { sfx } from '../engine/audio.js';
 import { gridView, threeView, num } from './gridview.js';
-import { rowPay, colPay, bestRows, bestCols, pureEquilibria, season, PLANS, tourney, saddlePoints, mixed2x2, dominatedN, eliminateN, backward } from '../theory/solver.js';
+import { rowPay, colPay, bestRows, bestCols, pureEquilibria, season, PLANS, tourney, saddlePoints, mixed2x2, dominatedN, eliminateN, backward, gapsOf } from '../theory/solver.js';
 
 export const frac = (x, max = 12) => { for (let d = 1; d <= max; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) { const n = Math.round(x * d); return n === 0 ? '0' : d === 1 ? String(n) : `${n}/${d}`; } return x.toFixed(2); };
 const denominator = x => { for (let d = 1; d <= 60; d++) if (Math.abs(x * d - Math.round(x * d)) < 1e-9) return d; return 60; };
 const lcm = (a, b) => { let x = a; while (x % b) x += a; return x; };
+/** Two whole numbers with the same balance, as small as they can be: 6 and 3 become 2 and 1. */
+const simplest = (a, b) => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return x ? [a / x, b / x] : [a, b]; };
+const ratio = x => { const d = denominator(x); return [Math.round(x * d), d - Math.round(x * d)]; };
 const tidy = x => num(+x.toFixed(2)).replace('-', '\u2212');
 export function bars(list, lo, hi) { return `<div class="bars">${list.map(([t, n]) => `<div class="true"><i style="width:${Math.max(1, Math.min(100, Math.round(100 * (n - lo) / Math.max(1e-9, hi - lo))))}%"></i><span>${esc(t)}: <b>${tidy(n)}</b></span></div>`).join('')}</div>`; }
 
@@ -110,26 +113,45 @@ export const moreKinds = B => ({
     B.tell(v, none ? p.after || 'No box is both. If either side always made the same choice, the other could take advantage. Something new is needed.' : p.after || 'Neither side can do better by switching alone. That is what makes the box steady.', 'good'); await B.next(v);
   },
 
-  /** Set the mix: slide each side's chances until the other side cannot gain by choosing either way. */
+  /**
+   * Set the mix: choose each side's odds so that the other side cannot gain by choosing either way.
+   * p.live: a slider with the averages in sight, to show what "level" means. Otherwise the player sets the odds as parts, such as 2 to 1,
+   * and the averages appear only after Check. The gap rule finds the parts: take the gap between the two numbers of each choice, and swap the gaps.
+   */
   async mix(p) {
     let g, m, den; const v = B.layout(''), reset = () => { g = p.grid || p.make(); m = mixed2x2(g); den = p.den || Math.min(60, lcm(denominator(m.p), denominator(m.q))); }; reset();
-    const own = () => !g.single, w = () => B.whoOf(g);
+    const own = () => !g.single, w = () => B.whoOf(g), low = n => (n === 'You' ? 'you' : n.replace(/^The /, 'the ')), of = n => (n === 'You' ? 'your' : `${low(n)}\u2019s`);
     for (const side of p.only ? [p.only] : ['row', 'col']) {
-      const row = side === 'row', mine = () => (row ? g.rows : g.cols), them = () => (row ? g.cols : g.rows);
-      const val = (x, o) => (row && own() ? x * colPay(g, 0, o) + (1 - x) * colPay(g, 1, o) : row ? x * rowPay(g, 0, o) + (1 - x) * rowPay(g, 1, o) : x * rowPay(g, o, 0) + (1 - x) * rowPay(g, o, 1));
-      p.why = 'A mix is steady when the two bars are level. Then the other side gains nothing by leaning either way.';
+      const row = side === 'row', mine = () => (row ? g.rows : g.cols), them = () => (row ? g.cols : g.rows), me = () => w()[row ? 0 : 1], they = () => w()[row ? 1 : 0];
+      /** The number that decides it when this side makes choice `a` and the other makes choice `o`. */
+      const at = (a, o) => (row ? (own() ? colPay(g, a, o) : rowPay(g, a, o)) : rowPay(g, o, a)), val = (x, o) => x * at(0, o) + (1 - x) * at(1, o), whose = () => (row && !own() ? w()[0] : they());
+      const lean = x => { const a = val(x, 0), b = val(x, 1); return row && !own() ? (a < b ? 0 : 1) : (a > b ? 0 : 1); }, spread = g.cells.flat().map(c => c[row && own() ? 1 : 0]);
+      const show = x => `<p class="note">Average for ${esc(low(whose()))}, if ${esc(low(they()))} ${they() === 'You' ? 'pick' : 'picks'}:</p>` + bars([[them()[0], val(x, 0)], [them()[1], val(x, 1)]], Math.min(...spread), Math.max(...spread));
+      const gaps = () => gapsOf(g, side), swapped = () => { const [a, b] = gaps(); return simplest(b, a); };
+      p.why = `A mix is steady when both averages are level. The gap rule finds it. ${mine().map((n, a) => `**${n}:** ${num(at(a, 0))} and ${num(at(a, 1))}, gap ${gaps()[a]}`).join('. ')}. Swap the gaps: ${mine()[0]} ${gaps()[1]}, ${mine()[1]} ${gaps()[0]}.`;
       for (let good = false; !good;) {
-        v.ask.innerHTML = rich(p.ask ? p.ask[side] : own() ? `Set the odds for **${w()[row ? 0 : 1]}**. Slide until **${w()[row ? 1 : 0]}** does equally well with either choice.` : row ? `Set the mix for **${w()[0]}**. Slide until the average is the same whichever column ${w()[1]} picks.` : `Now set the mix for **${w()[1]}**. Slide until the average is the same whichever row ${w()[0]} picks.`);
-        const d = el('div', 'dial'), i = el('input'), l = el('label'), out = el('div'); i.type = 'range'; i.min = 0; i.max = den; i.step = 1; i.value = side === 'row' ? den : 0; i.setAttribute('aria-label', `${mine()[0]} chance`); d.append(l, i); v.main.replaceChildren(gridView(g), d, out); v.msg.textContent = '';
-        const paint = () => { const x = +i.value / den; l.innerHTML = `<span>${esc(mine()[0])}: <b>${i.value} in ${den}</b></span><span>${esc(mine()[1])}: <b>${den - i.value} in ${den}</b></span>`; out.innerHTML = `<p class="note">Average for ${esc(w()[row && own() ? 1 : 0])}, if ${esc(w()[row ? 1 : 0])} picks:</p>` + bars([[them()[0], val(x, 0)], [them()[1], val(x, 1)]], ...(z => [Math.min(...z), Math.max(...z)])(g.cells.flat().map(c => c[row && own() ? 1 : 0]))); }; i.oninput = paint; paint();
-        const want = Math.round((row ? m.p : m.q) * den); B.S.cheat = () => { i.value = want; paint(); v.cmds.querySelector('.go')?.click(); };
-        good = await new Promise(ok => v.cmds.replaceChildren(button('That is steady', async () => {
-          if (+i.value === want) return ok(true); const x = +i.value / den, a = val(x, 0), b = val(x, 1), k = row && !own() ? (a < b ? 0 : 1) : (a > b ? 0 : 1);
-          B.tell(v, `Not level. Then ${w()[row ? 1 : 0]} would notice and always pick **${them()[k]}**, which makes that average ${tidy(Math[row && !own() ? 'min' : 'max'](a, b))}. Move until the bars match.`, 'bad'); if (await B.hurt(p) && !p.grid) { reset(); ok(false); }
-        }, 'btn go')));
-        i.disabled = true;
+        v.ask.innerHTML = rich(p.ask?.[side] || `Set the odds for **${low(me())}**, so that **${low(they())}** ${they() === 'You' ? 'do' : 'does'} equally well with either choice.`); v.msg.textContent = '';
+        const out = el('div'); let ready, x;
+        if (p.live) {
+          const d = el('div', 'dial'), i = el('input'), l = el('label'), says = [0, 1].map(() => { const s = el('span'), b = el('b'); s.append(document.createTextNode(''), b); l.append(s); return [s.firstChild, b]; });
+          i.type = 'range'; i.min = 0; i.max = den; i.step = 1; i.value = row ? den : 0; i.setAttribute('aria-label', `${mine()[0]} chance`); d.append(l, i); v.main.replaceChildren(gridView(g), d, out);
+          const paint = () => { const n = Number(i.value); x = n / den; [n, den - n].forEach((k, a) => { says[a][0].data = `${mine()[a]}: `; says[a][1].textContent = `${k} in ${den}`; }); out.innerHTML = show(x); }; i.oninput = paint; paint();
+          ready = () => true; B.S.cheat = () => { i.value = Math.round((row ? m.p : m.q) * den); paint(); v.cmds.querySelector('.go')?.click(); };
+        } else {
+          const n = [0, 0], box = el('div', 'odds'), sum = el('p', 'note'); v.main.replaceChildren(gridView(g), box, sum, out);
+          const paint = () => { const all = n[0] + n[1]; x = all ? n[0] / all : 0; sum.textContent = all ? `${mine().map((c, a) => `${c}: ${n[a]} ${n[a] === 1 ? 'time' : 'times'} in ${all}`).join('. ')}.` : 'Use the plus buttons to set the parts, such as 2 to 1.'; };
+          const dials = mine().map((c, a) => counter(c, { min: 0, max: 20, value: n[a], on: k => { n[a] = k; out.replaceChildren(); paint(); } })); box.append(...dials); paint();
+          ready = () => n[0] + n[1] > 0 || (B.tell(v, 'Give at least one of them a number above zero.'), false); B.S.cheat = () => { const s = swapped(); dials.forEach((d, a) => d.set(s[a])); v.cmds.querySelector('.go')?.click(); };
+        }
+        const sums = () => (p.live ? '' : them().map((c, o) => { const s = simplest(...ratio(x)); return `<p class="note">${esc(c)}: (${s[0]} \u00d7 ${num(at(0, o))} + ${s[1]} \u00d7 ${num(at(1, o))}) \u00f7 ${s[0] + s[1]} = ${tidy(val(x, o))}</p>`; }).join(''));
+        let hints = 0; const tips = () => [`Use the gap rule. For each of ${of(me())} two choices, find the gap between ${own() ? `${of(they())} two numbers` : 'its two numbers'}${row ? ', reading along the row' : ', reading down the column'}.`, `${mine().map((c, a) => `**${c}:** ${num(at(a, 0))} and ${num(at(a, 1))}, so the gap is **${gaps()[a]}**`).join('. ')}. Now *swap* the two gaps.`, `Swapped, the parts are **${mine()[0]} ${gaps()[1]}** and **${mine()[1]} ${gaps()[0]}**.${Math.max(...gaps()) > 20 || swapped()[0] !== gaps()[1] ? ` Only the balance matters, so ${swapped().join(' and ')} is the same.` : ''}`];
+        good = await new Promise(ok => v.cmds.replaceChildren(button(p.live ? 'That is steady' : 'Check', async () => {
+          if (!ready()) return; if (Math.abs(val(x, 0) - val(x, 1)) < 1e-9) return ok(true); out.innerHTML = show(x) + sums();
+          B.tell(v, `Not level. So ${low(they())} would always pick **${them()[lean(x)]}**. ${p.live ? 'Move until the bars match.' : 'Try the gap rule: find the two gaps, and swap them.'}`, 'bad'); if (await B.hurt(p) && !p.grid) { reset(); ok(false); }
+        }, 'btn go'), ...(p.live ? [] : [button('Hint', () => { B.tell(v, tips()[Math.min(hints, 2)]); if (hints++) p.slipped = true; })])));
+        for (const b of v.main.querySelectorAll('.odds button, .dial input')) b.disabled = true; if (good) out.innerHTML = show(x) + sums();
       }
-      B.S.cheat = null; B.blow(); const x = row ? m.p : m.q; B.tell(v, `Level at ${tidy(val(x, 0))}. **${mine()[0]} ${frac(x, 60)}, ${mine()[1]} ${frac(1 - x, 60)}.** ${own() ? (row ? `Now ${w()[1]} does equally well either way.` : 'Now neither side gains by changing its odds alone, so this pair of mixes is steady.') : row ? `Now ${w()[1]} can no longer take advantage.` : 'Neither side can take advantage now, so this pair of mixes is steady.'}`, 'good'); await B.next(v); v.cmds.replaceChildren();
+      B.S.cheat = null; B.blow(); const x = row ? m.p : m.q; B.tell(v, `Level at ${tidy(val(x, 0))}. **${mine()[0]} ${frac(x, 60)}, ${mine()[1]} ${frac(1 - x, 60)}.** ${own() ? (row ? `Now ${low(they())} ${they() === 'You' ? 'do' : 'does'} equally well either way.` : 'Now neither side gains by changing its odds alone, so this pair of mixes is steady.') : row ? `Now ${low(they())} can no longer take advantage.` : 'Neither side can take advantage now, so this pair of mixes is steady.'}`, 'good'); await B.next(v); v.cmds.replaceChildren();
     }
   },
 
@@ -152,14 +174,14 @@ export const moreKinds = B => ({
     };
     const declare = async (r, c) => {
       const k = `${r},${c}`; if (found.has(k)) return B.tell(v, 'You have already declared that one.');
-      if (!N().some(([a, b]) => a === r && b === c)) { const x = bestRows(g, c), y = bestCols(g, r); return bad(!x.includes(r) ? `Not steady. ${nm(0)} would move to **${g.rows[x[0]]}** and get ${num(rowPay(g, x[0], c))} instead of ${num(rowPay(g, r, c))}.` : `Not steady. ${nm(1)} would move to **${g.cols[y[0]]}** and get ${num(colPay(g, r, y[0]))} instead of ${num(colPay(g, r, c))}.`); }
+      if (!N().some(([a, b]) => a === r && b === c)) { const x = bestRows(g, c), y = bestCols(g, r); return bad(!x.includes(r) ? `Not steady. ${nm(0)} would switch to **${g.rows[x[0]]}** and get ${num(rowPay(g, x[0], c))} instead of ${num(rowPay(g, r, c))}.` : `Not steady. ${nm(1)} would switch to **${g.cols[y[0]]}** and get ${num(colPay(g, r, y[0]))} instead of ${num(colPay(g, r, c))}.`); }
       if (!stars.has(`row:${k}`) || !stars.has(`col:${k}`)) return B.tell(v, 'You may be right. Prove it: put a star on *both* of its numbers first.');
-      found.add(k); B.blow(); B.tell(v, `Steady. Neither can gain by moving alone from (${g.rows[r]}, ${g.cols[c]}). Are there any more?`, 'good'); paint();
+      found.add(k); B.blow(); B.tell(v, `Steady. Neither can gain by switching alone from (${g.rows[r]}, ${g.cols[c]}). Are there any more?`, 'good'); paint();
     };
     const all = async () => { if (need().some(k => !stars.has(k))) return B.tell(v, 'Finish the stars first: one best reply in every column and one in every row. (Ties get a star each.)'); if (N().length > found.size) return bad('There is still a box with two stars that you have not declared.'); finish(); };
     B.S.cheat = () => { const go = id => (tool === id ? null : ([...v.cmds.children].find(b => b.dataset.id === id)?.click(), true)), k = need().find(x => !stars.has(x)); if (k) { if (go('lens')) return; const [s, q] = k.split(':'), [r, c] = q.split(',').map(Number); return B.box(v, r, c)?.querySelectorAll('button')[s === 'row' ? 0 : 1]?.click(); } const e = N().find(([r, c]) => !found.has(`${r},${c}`)); if (e) return go('end') || B.box(v, ...e)?.querySelector('button')?.click(); [...v.cmds.children].find(b => b.dataset.id === 'all')?.click(); };
     B.tell(v, p.lead || 'Begin with the stars.'); paint(); await over; B.S.cheat = null; B.blow(true); const n = N().length;
-    B.tell(v, p.after || (n === 0 ? 'No steady box. Wherever they stand, someone wants to move. Only a mix can be steady here.' : n === 1 ? 'Exactly one steady box.' : `${n} steady boxes. So steadiness alone does not say where the players will end up.`), 'good'); await B.next(v);
+    B.tell(v, p.after || (n === 0 ? 'No steady box. From every box, someone would do better by switching alone. Only a mix can be steady here.' : n === 1 ? 'Exactly one steady box.' : `${n} steady boxes. So steadiness alone does not say where the players will end up.`), 'good'); await B.next(v);
   },
 
   /** Hunt with a wary partner. Each choice you make changes how far they trust you. Costs no hearts. */

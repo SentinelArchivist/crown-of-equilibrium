@@ -133,6 +133,12 @@ export function mixed2x2(g) {
   return { p, q };
 }
 
+/**
+ * The gap rule for a 2x2 grid with no always-better choice. For each of this side's two choices, the gap between the two numbers of the *other* side.
+ * Swap the two gaps, and they are the steady odds. (In a win-lose grid both sides' numbers have the same gaps.)
+ */
+export const gapsOf = (g, side) => [0, 1].map(a => Math.abs(side === 'row' ? colPay(g, a, 0) - colPay(g, a, 1) : rowPay(g, 0, a) - rowPay(g, 1, a)));
+
 /** Expected payoffs when Row mixes with weights p[] and Col with weights q[]. */
 export function expected(g, p, q) {
   let u = 0, v = 0;
@@ -148,6 +154,29 @@ export function isMixedEquilibrium(g, p, q) {
   const unit = (n, i) => range(n).map(k => (k === i ? 1 : 0));
   return p.every((_, i) => expected(g, unit(p.length, i), q)[0] <= u + 1e-7)
     && q.every((_, j) => expected(g, p, unit(q.length, j))[1] <= v + 1e-7);
+}
+
+/** Solves a small set of equations, or returns null. `rows` are the numbers on the left, with the right-hand side last. */
+function solveLinear(rows) {
+  const m = rows.map(r => [...r]), n = m.length;
+  for (let i = 0; i < n; i++) {
+    let top = i; for (let r = i + 1; r < n; r++) if (Math.abs(m[r][i]) > Math.abs(m[top][i])) top = r;
+    if (Math.abs(m[top][i]) < EPS) return null; [m[i], m[top]] = [m[top], m[i]];
+    for (let r = 0; r < n; r++) if (r !== i) { const f = m[r][i] / m[i][i]; for (let c = i; c <= n; c++) m[r][c] -= f * m[i][c]; }
+  }
+  return m.map((r, i) => r[n] / r[i]);
+}
+const subsets = (n, k) => range(2 ** n).map(b => range(n).filter(i => b >> i & 1)).filter(l => l.length === k);
+/** A steady pair of mixes in any two-player grid without a steady box: tries every equal-sized set of options that could be mixed. Null when only an uneven tie would do. */
+export function steadyMix(g) {
+  const R = g.rows.length, C = g.cols.length;
+  for (let k = 2; k <= Math.min(R, C); k++) for (const rs of subsets(R, k)) for (const cs of subsets(C, k)) {
+    // The odds make the other side's mixed options equal in value (the extra unknown), and add up to 1.
+    const odds = (mine, theirs, pay) => solveLinear([...theirs.map(o => [...mine.map(a => pay(a, o)), -1, 0]), [...mine.map(() => 1), 0, 1]])?.slice(0, k);
+    const p = odds(rs, cs, (r, c) => colPay(g, r, c)), q = odds(cs, rs, (c, r) => rowPay(g, r, c)); if (!p || !q || [...p, ...q].some(x => x < EPS)) continue;
+    const full = (n, set, v) => range(n).map(i => (set.includes(i) ? v[set.indexOf(i)] : 0)), P = full(R, rs, p), Q = full(C, cs, q); if (isMixedEquilibrium(g, P, Q)) return [P, Q];
+  }
+  return null;
 }
 
 /** Win-lose games: boxes that are the lowest in their row and the highest in their column. */

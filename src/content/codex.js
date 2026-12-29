@@ -16,7 +16,7 @@ export const GRIDS = {
   t11: Z('-2 -5 9/4 7 5/2 -3 8'), t12a: Z('-6 8 -5/4 7 3/9 -1 2'), t12b: Z('3 2 9/11 2 10/4 0 8'), e4: Z('700 450 300 900/650 1300 350 150/800 1100 1050 850/600 200 1450 1500'),
   e6a: Z('1 -3/3 4/-2 -5'), e6b: Z('9 -5 -6/6 1 2/-4 -2 8'), e6c: Z('6 3 -4/-2 -3 2/1 5 0'), e6d: Z('5 8 4 8/-2 -1 -3 9/3 9 -4 7/8 1 3 6'),
   hands: Z('0 -100 100/100 0 -100/-100 100 0', { who: ['You', 'the Reader'], rows: ['Thrust', 'Parry', 'Feint'], cols: ['Thrust', 'Parry', 'Feint'] }), e7: Z('0 9 -3/9 -3 0/-3 0 9'),
-  roads: Z('3 2/1 3', { rows: ['Hill road', 'River road'], cols: ['Guard hill', 'Guard river'] }), e8: Z('4 1/2 3', { show: [['4x', 'x'], ['2x', '3x']], unit: 'x is any number above zero.' }),
+  roads: Z('3 2/1 3', { rows: ['Hill road', 'River road'], cols: ['Guard river', 'Guard hill'] }), e8: Z('4 1/2 3', { show: [['4x', 'x'], ['2x', '3x']], unit: 'x is any number above zero.' }),
   inspect: Z('1 -2/-4 1', { who: ['The inspector', 'the cheat'], rows: ['Check great forge', 'Check small forge'], cols: ['Hide in great', 'Hide in small'], unit: 'Invented numbers.' }),
   n1a: P('4,6 1,3/2,1 9,12'), n1b: P('1,7 3,2/6,1 5,4'), n2: P('1,3 4,9 3,1/5,1 3,8 9,2/6,9 2,7 8,5'), n3: P('0,0 5,3/3,6 0,0'), n9a: P('-4,-4 4,0/0,4 2,2'), n9b: P('0,4 5,1/3,2 3,3'),
   stag: G('25,25 0,5/5,0 5,5', ['You', 'Ivo'], ['Hunt stag', 'Hunt hare'], undefined, 'Numbers are kilos of meat.'),
@@ -127,8 +127,11 @@ export const CODEX = {
     'Random does not mean careless. The odds are chosen with care. Only the single move is left to the die.'] },
   mix: { title: 'Setting the mix', grid: 'roads', body: [
     'Choose your odds so that the other side gets the same from *either* reply. Then leaning one way gains them nothing.',
-    'In the grid below, let p be the chance of the hill road. Guarding the hill gives 3p + 1(1 \u2212 p). Guarding the river gives 2p + 3(1 \u2212 p). They are level when **p = 2/3**.',
-    'Do the same for the other side: their chance of guarding the hill is **1/3**.'] },
+    '**The gap rule**, for two choices against two: (1) For each of your choices, find the gap between its two numbers. (2) Swap the gaps. Those are your odds. (3) Check that both averages are level.',
+    'In the grid below, the hill road has 3 and 2, a gap of **1**. The river road has 1 and 3, a gap of **2**. Swapped, that is hill 2 and river 1, so take the hill **2 times in 3**. Both averages are then 7 \u00f7 3 = 2.33.',
+    'Why swap? A big gap means that the other side\u2019s choice matters a lot there, so go there less often.',
+    'For the other side, read down the columns. The gaps are 2 (guard the river) and 1 (guard the hill). Swapped, they guard the hill **2 times in 3**.',
+    'The rule is for grids with *no* steady box. If there is one, use that instead.'] },
   proof: { title: 'The minimax theorem', body: [
     '**Every win-lose game between two players has at least one steady pair, if mixing is allowed. If there are several, all are worth the same.**',
     'The idea for a two-by-two grid with a, d on top, and c, b below: suppose that a is above both c and d, and that b is above both too. Row\u2019s average can then be rewritten as **K(p \u2212 M/K)(q \u2212 L/K) + (KN \u2212 LM)/K**, where K = a \u2212 d \u2212 c + b, L = b \u2212 d, M = b \u2212 c, and N = b.',
@@ -160,7 +163,8 @@ export const CODEX = {
     'The danger is that each believes the other will swerve. Both can be clear-headed, and both can be wrong.'] },
   both: { title: 'Odds when both sides have their own numbers', grid: 'n9b', body: [
     'A steady mix makes the *other* side indifferent. So **your odds come from their numbers**, and their odds come from yours.',
-    'In the grid below, Row plays R1 one time in four, because that makes Col\u2019s two choices equal. Col plays C1 two times in five, because that makes Row\u2019s two choices equal.'] },
+    'In the grid below, Row plays R1 one time in four, because that makes Col\u2019s two choices equal. Col plays C1 two times in five, because that makes Row\u2019s two choices equal.',
+    'The gap rule works here too, with the *other* side\u2019s numbers. For Row\u2019s odds, Col\u2019s numbers have a gap of 3 in R1 and 1 in R2. Swapped, that is R1 one part and R2 three parts.'] },
   forge4: { title: 'Trust and nerve in the AI race', ref: 'AI 2040 report, pages 6, 7, 58, and 66', claims: ['notrust', 'trap', 'nerveclaim', 'certain'], body: [
     'If each side truly prefers that *both* hold back, the race is a stag hunt, and the question is how sure each must be of the other.',
     'If each would rather race on *as long as the other gives way*, it is a game of nerve, and the danger is that both misjudge.',

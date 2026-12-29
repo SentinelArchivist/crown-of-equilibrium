@@ -1,5 +1,5 @@
 // Made by tools/build-offline.mjs. Keeps the whole game on the device so it runs with no internet.
-const CACHE = 'crown-f46b70bc9701';
+const CACHE = 'crown-29cd5947495f';
 const FILES = [
  "./",
  "index.html",
@@ -46,6 +46,7 @@ const FILES = [
  "src/notes.js",
  "src/share.js",
  "src/state.js",
+ "src/table/ask.js",
  "src/table/examples.js",
  "src/table/main.js",
  "src/table/words.js",

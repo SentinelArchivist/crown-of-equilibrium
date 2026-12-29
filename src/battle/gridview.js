@@ -40,14 +40,14 @@ export function gridView(g, opt = {}) {
 export function pairs(list) { const w = el('div', 'pairs'); for (const [t, g, v] of list) { const d = el('div'); d.append(el('h3', '', esc(t)), gridView(g, v)); w.append(d); } return w; }
 
 /**
- * Three players: two tables, one for each choice of the third. Every player keeps one color throughout.
+ * Three players: one table for each choice of the third. Every player keeps one color throughout.
  * live: options not yet crossed out.  hot: { player, at: ['000', '100'] } lights up that player's number in those boxes.  mark: '101' frames a box.
  */
-export function threeView(t, { live = t.opts.map(() => [0, 1]), hot, mark, on, last, full } = {}) { // full: write each player's name beside their choices.  on(key) makes every box a button; last: endings to mark as "can last"
+export function threeView(t, { live = t.opts.map(o => o.map((_, i) => i)), hot, mark, on, last, full } = {}) { // full: write each player's name beside their choices.  on(key) makes every box a button; last: endings to mark as "can last"
   const w = el('div', 'three' + (full ? ' full' : '')), said = (i, o) => esc(full ? `${t.who[i]}: ${o}` : o), cls = ['p1', 'p2', 'p3'];
-  for (const k of [0, 1]) {
-    const d = el('div', live[2].includes(k) ? '' : 'cold'), tb = el('table', 'grid'); d.append(el('h3', '', `${esc(t.who[2])}: ${esc(t.opts[2][k])}`));
-    tb.innerHTML = `<thead><tr><td style="background:none;border:0"></td>${t.opts[1].map((o, j) => `<th class="ch ${live[1].includes(j) ? '' : 'off'}">${said(1, o)}</th>`).join('')}</tr></thead><tbody>${t.opts[0].map((o, i) => `<tr><th class="rh ${live[0].includes(i) ? '' : 'off'}">${said(0, o)}</th>${[0, 1].map(j => { const key = `${i}${j}${k}`; const inside = t.pay[key].map((n, q) => `<span class="${cls[q]} ${hot?.player === q && hot.at.includes(key) ? 'hot' : ''}">${num(n)}</span>`).join(', ') + (last?.includes(key) ? '<span class="tag">can last</span>' : ''); return `<td class="${live[0].includes(i) && live[1].includes(j) ? '' : 'off'} ${mark === key ? 'pick' : ''} ${last?.includes(key) ? 'look' : ''}">${on ? `<button type="button" data-key="${key}">${inside}</button>` : inside}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+  for (const k of t.opts[2].keys()) {
+    const d = el('div', live[2].includes(k) ? '' : 'cold'), tb = el('table', 'grid' + (t.opts[1].length > 2 ? ' many' : '')); d.append(el('h3', '', `${esc(t.who[2])}: ${esc(t.opts[2][k])}`));
+    tb.innerHTML = `<thead><tr><td style="background:none;border:0"></td>${t.opts[1].map((o, j) => `<th class="ch ${live[1].includes(j) ? '' : 'off'}">${said(1, o)}</th>`).join('')}</tr></thead><tbody>${t.opts[0].map((o, i) => `<tr><th class="rh ${live[0].includes(i) ? '' : 'off'}">${said(0, o)}</th>${t.opts[1].map((_, j) => { const key = `${i}${j}${k}`; const inside = t.pay[key].map((n, q) => `<span class="${cls[q]} ${hot?.player === q && hot.at.includes(key) ? 'hot' : ''}">${num(n)}</span>`).join(', ') + (last?.includes(key) ? '<span class="tag">can last</span>' : ''); return `<td class="${live[0].includes(i) && live[1].includes(j) ? '' : 'off'} ${mark === key ? 'pick' : ''} ${last?.includes(key) ? 'look' : ''}">${on ? `<button type="button" data-key="${key}">${inside}</button>` : inside}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
     d.append(tb); w.append(d);
   }
   if (on) for (const b of w.querySelectorAll('[data-key]')) b.onclick = () => on(b.dataset.key);

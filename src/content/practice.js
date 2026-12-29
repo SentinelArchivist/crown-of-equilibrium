@@ -148,7 +148,7 @@ export const BUILD = {
     const right = g.cells[i][j][side], all = [...new Set(g.cells.flat(2))].filter(n => n !== right), other = r.shuffle(all).slice(0, 2);
     const flip = g.cells[i][j][1 - side];
     if (flip !== right && !other.includes(flip)) other[0] = flip;
-    return [{ k: 'pick', skill: 'read', grid: g, ask: `${t.a} chooses **${t.n[i].toLowerCase()}**. ${t.b} chooses **${t.n[j].toLowerCase()}**. What does ${side ? t.b.toLowerCase().replace(/^the/, 'the') : t.a.toLowerCase()} get?`, why: `Find the row **${t.n[i]}** and the column **${t.n[j]}**. The ${side ? 'second' : 'first'} number is for ${side ? 'the column' : 'the row'} player.`,
+    return [{ k: 'pick', skill: 'read', grid: g, ask: `${t.a} chooses **${t.n[i].toLowerCase()}**. ${t.b} chooses **${t.n[j].toLowerCase()}**. What does ${side ? t.b.toLowerCase() : t.a.toLowerCase()} get?`, why: `Find the row **${t.n[i]}** and the column **${t.n[j]}**. The ${side ? 'second' : 'first'} number is for ${side ? 'the column' : 'the row'} player.`,
       options: [right, ...other].map(n => ({ t: num(n), ok: n === right, say: n === right ? `Yes: row **${t.n[i]}**, column **${t.n[j]}**, ${side ? 'second' : 'first'} number.` : n === flip ? 'That is the other side\u2019s number. The first number is for the row player, the second for the column player.' : 'That number is in a different box. Find the row first, then the column.' })) }];
   },
   reply(r) { const t = r.pick(TALES), g = dress(makeGrid(r.pick(['trust', 'chicken', 'dilemma', 'restraint']), r, t.n), t), s = r.pick(['row', 'col']); return [0, 1].map(given => ({ k: 'reply', skill: 'reply', grid: g, side: s, given })); },
