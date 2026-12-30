@@ -26,6 +26,9 @@ export const GRIDS = {
   pledge: G('3,3 1,4/4,1 2,2', ['One', 'The other'], ['Cooperate', 'Refuse']),
   marshes: G('-4,-4 3,0/0,3 2,2', ['One', 'Other'], ['Hawk', 'Dove'], undefined, 'Numbers are chances of raising young, scaled.'),
   careless: G('2,2 5,0/0,5 3,3', ['One', 'Other'], ['Careless', 'Careful'], undefined, 'Invented numbers.'), careful: G('-1,-1 2,0/0,2 3,3', ['One', 'Other'], ['Careless', 'Careful'], undefined, 'Invented numbers: 3 less for the careless.'),
+  doors: G('2,2 4,1 4,0/1,4 8,8 6,4/0,4 4,6 5,5', ['You', 'Rival'], ['Race', 'Tools', 'Stop'], undefined, 'Invented numbers.'), stopdoor: G('2,2 4,0/0,4 5,5', ['You', 'Rival'], ['Race', 'Stop'], undefined, 'Invented numbers.'), tooldoor: G('2,2 4,1/1,4 8,8', ['You', 'Rival'], ['Race', 'Tools'], undefined, 'Invented numbers.'),
+  prize: G('2,2 9,0/0,9 6,6', ['You', 'Rival'], ['Race', 'Hold back'], undefined, 'Invented numbers.'), noprize: G('2,2 3,0/0,3 6,6', ['You', 'Rival'], ['Race', 'Hold back'], undefined, 'Invented numbers.'), blade: G('0,0 7,2/2,7 5,5', ['United States', 'China'], ['Press on', 'Give way'], undefined, 'Invented numbers.'),
+  watch: Z('1 -1/-3 1', { who: ['The inspector', 'a cheat'], rows: ['Check big site', 'Check small site'], cols: ['Hide in big', 'Hide in small'], unit: 'Invented numbers.' }),
   sky: G('1,1 7,0/0,7 6,6', ['Aster', 'Vane'], ['Race', 'Hold back'], undefined, 'Invented numbers.'), doubt: G('3,3 6,0/0,6 8,8', ['Aster', 'Vane'], ['Race', 'Hold back'], undefined, 'Invented numbers.'), watched: G('3,3 3,3/3,3 8,8', ['Aster', 'Vane'], ['Race', 'Hold back'], undefined, 'Invented numbers.'),
   tick1: { rows: ['Sure 2,400', 'Risk'], cols: ['Tickets 1\u201333', '34\u201399', '100'], plain: true, single: true, who: ['You', 'They'], note: 'Coins won, for each group of tickets.', cells: [[2400, 2400, 2400], [2500, 2400, 0]].map(l => l.map(n => [n, 0])), show: [['2,400', '2,400', '2,400'], ['2,500', '2,400', '0']] },
   tick2: { rows: ['Likelier', 'Larger'], cols: ['Tickets 1\u201333', '34\u201399', '100'], plain: true, single: true, who: ['You', 'They'], note: 'Coins won, for each group of tickets.', cells: [[2400, 0, 2400], [2500, 0, 0]].map(l => l.map(n => [n, 0])), show: [['2,400', '0', '2,400'], ['2,500', '0', '0']] },
@@ -73,11 +76,31 @@ export const CODEX = {
     'The Star-Forge stands for AI that outdoes people at everything. The report below is *one group\u2019s view*, not the last word.',
     'Whether the race is a prisoner\u2019s dilemma depends on how much each side values each ending. If both truly fear a race more than they want to win one, it becomes a problem of *trust* instead.',
     'The grid tells you what follows from the values. It cannot tell you which values are true.'] },
-  cross: { title: 'The Crossroads: the argument in short', ref: 'International AI Safety Report 2026 and AI 2040', grid: 'sky', claims: ['s_assure', 's_odds', 'bothlose', 'inspectors', 's_hardware', 'lasting'], body: [
+  cross: { title: 'The Crossroads: the argument in short', ref: 'International AI Safety Report 2026, AI 2040, and A Pro-Human Path for AI', grid: 'sky', claims: ['s_assure', 's_odds', 'p_first', 'bothlose', 'inspectors', 's_hardware', 'lasting'], body: [
     'Each side does better by racing, whatever the other does. If a race can end in disaster for everyone, both would rather that nobody raced. A promise does not fix that. A deal can, if cheating is **seen in time** and brings a **real cost**.',
     'It stands on six assumptions: control can be lost, safety cannot be shown yet, bad actors could misuse AI, the winner is hurt too, cheats are seen in time, and cheats pay.',
-    'Take away any *one* of the first three, and the argument still stands. Take away any one of the last three, and it falls. Those last three are also the least certain, so look hardest there.',
-    'The best objections: secret projects, deals that end, the price of going slowly, and the question of who checks the checkers.'] },
+    'Take away any *one* of the first three, and the argument still stands. Take away any one of the last three, and it falls. So look hardest there. The watching and the cost are things that people would have to build.',
+    'The best objections: secret projects, deals that end, the price of going slowly, rivals who go on alone, the dream of a machine with good values, how hard it is to act together, and the question of who checks the checkers.'] },
+  mask: { title: 'The race without its mask', ref: 'AI 2040, page 2, and A Pro-Human Path for AI', claims: ['race', 'p_shared'], body: [
+    'Aster and Vane stood for the two countries in front, the United States and China. The Star-Forge stood for AI that would outdo people at everything. Neither country is the villain.',
+    'The simple grid left out the companies that race inside each country, the third choice of tools that people control, and everybody who has no seat at the table.',
+    'A grid shows what follows *if* its numbers are right. It cannot show that they are, and it cannot tell you what is right to do.'] },
+  plans: { title: 'Five plans for AI', ref: 'AI 2040, pages 10 to 89, and A Pro-Human Path for AI', claims: ['a_test', 'a_hand', 'p_aligned'], body: [
+    '**D, Race:** the benefits come soonest, if the winner can control what it built. If nobody can, there is no prize.',
+    '**C, Brief slowdown:** some time is better than none. But with no checking, each side expects the other to start again first.',
+    '**B, Sabotage:** a longer lead, bought at the risk of war. It is a game of nerve.',
+    '**S, Shutdown:** the simplest, and it can be ended later. It depends on a deal that lasts.',
+    '**A, The deal:** the good keeps coming, in the open. It depends on judging every step rightly, and in its own story it ends by handing control to AI.',
+    'The game does not rank them. Your own answers are kept in your Charter.'] },
+  tools: { title: 'The third door: tools that people control', ref: 'A Pro-Human Path for AI', grid: 'doors', claims: ['p_dials', 'p_five', 'p_design', 'p_convert'], body: [
+    '\u201cRace or stop\u201d leaves out a choice. A system can be very **clever** without being free to **act alone**.',
+    'In the grid below, Tools beats Stop in every column. And because holding back now gains more and risks less, rivals need to be far less sure of each other: about 20 in 100 instead of 67.',
+    'The worry: a powerful tool might be turned into something that acts alone. So somebody has to check that tools stay tools. A full stop may be easier to check.'] },
+  bet: { title: 'A bet that you cannot take back', ref: 'A Pro-Human Path for AI, and AI 2040, page 82', claims: ['p_forever', 'dissent'], body: [
+    'If two roads can both reach the good ending, then the faster one wins you only the **time** between them. Set that against what it could lose.',
+    'A careful start can be sped up later. A disaster cannot be undone. So racing pays only if it is *nearly as safe* as going carefully.',
+    '**When experts disagree,** nobody can promise that it is safe. Ask what would be wise across the whole range of their answers, and who should have to prove what.',
+    '**The honest other side:** the careful road can fail too. If waiting were nearly as dangerous as racing, the answer would change.'] },
   kinds: { title: 'Kinds of game', grid: 'help', body: [
     '**Win-lose** (the technical name is *zero-sum*): whatever one side gains, the other loses, exactly. The prisoner\u2019s dilemma is *not* win-lose, because both can lose together.',
     '**Cooperative** or **noncooperative**: this asks only whether deals can be *enforced*. In the grid below nobody can enforce anything, so it is noncooperative. Yet both cooperate, because it suits each of them.',
@@ -255,7 +278,7 @@ export const CODEX = {
     'That most people break a rule does not show that the rule is wrong. That is Hume\u2019s law again. But nobody has a duty to do the impossible, so if people truly *could not* follow a rule, that would count against it. The studies show only that people often *do not*.',
     '**Bounded rationality** asks what is wise for minds with little time, little memory, and a great deal of noise.',
     'People find dangers harder to accept when they are new, unnatural, forced on them, or able to strike many at once. That tells you how a danger *feels*. It does not tell you how large it is.'] },
-  forge8: { title: 'How the danger of AI feels', ref: 'AI 2040, pages 57 and 82, and the International AI Safety Report 2026, page 76', claims: ['onepercent', 'dissent', 's_odds'], body: [
+  forge8: { title: 'How the danger of AI feels', ref: 'AI 2040, pages 57 and 82, and the International AI Safety Report 2026, page 76', claims: ['onepercent', 'dissent', 'p_forever'], body: [
     'Two pulls work against each other. \u201cOnly 1 in 100\u201d feels like nothing each time, and the times add up. But AI is also new, strange, and not of our choosing, and that makes *any* danger feel larger.',
     'So a feeling cannot settle the question, in either direction. Say it both ways, add up the series, and look at the whole range of what experts say.'] },
 };

@@ -289,5 +289,22 @@ xxxxxxxaaxxxxxxx
 xxxxxxxaaxxxxxxx
 xxxxxxxSSxxxxxxx
 xxxxxxxxxxxxxxxx` },
+  inside: {
+    name: 'Inside the Star-Forge', music: 'star', biome: 'star',
+    rows: `
+xxxxxxxxxxxxxxxxxx
+xxxxxxaaaaaaxxxxxx
+xxxxxxaaaaaaxxxxxx
+xxxxxxxxaaxxxxxxxx
+xxxxxaaaaaaaaxxxxx
+xxxaaaaaaaaaaaaxxx
+xxaaaaaaaaaaaaaaxx
+xxaaaaaaaaaaaaaaxx
+xxaaaaaaaaaaaaaaxx
+xxxaaaaaaaaaaaaxxx
+xxxxxaaaaaaaaxxxxx
+xxxxxxxaaaaxxxxxxx
+xxxxxxxxSSxxxxxxxx
+xxxxxxxxxxxxxxxxxx` },
 };
 for (const m of Object.values(MAPS)) { m.rows = m.rows.trim().split('\n'); m.w = m.rows[0].length; m.h = m.rows.length; }

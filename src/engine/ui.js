@@ -11,12 +11,12 @@ export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/
 export const button = (text, fn, cls = 'btn') => { const b = el('button', cls, rich(text)); b.type = 'button'; b.addEventListener('click', () => { sfx('tap'); fn(b); }); return b; };
 
 /** A number with a minus and a plus button, and a slider between them if asked. The words are always plain text. */
-export function counter(label, { min = 0, max = 10, value = min, slider = false, on }) {
+export function counter(label, { min = 0, max = 10, value = min, step: by = 1, slider = false, on }) {
   const d = el('div', 'counter' + (slider ? ' wide' : '')), name = el('span', 'name'), n = el('b'), less = button('\u2212', () => step(-1), 'step'), plus = button('+', () => step(1), 'step'), bar = slider ? el('input') : null; let now = value;
-  const paint = () => { n.textContent = String(now).replace('-', '\u2212'); less.disabled = now <= min; plus.disabled = now >= max; if (bar) bar.value = now; }, step = k => { d.set(Math.min(max, Math.max(min, now + k))); };
+  const paint = () => { n.textContent = String(now).replace('-', '\u2212'); less.disabled = now <= min; plus.disabled = now >= max; if (bar) bar.value = now; }, step = k => { d.set(Math.min(max, Math.max(min, now + k * by))); };
   d.set = (k, quiet) => { now = k; paint(); if (!quiet) on?.(now); };
   name.textContent = label; less.setAttribute('aria-label', `Less: ${label}`); plus.setAttribute('aria-label', `More: ${label}`); n.setAttribute('aria-live', 'polite');
-  if (bar) { bar.type = 'range'; bar.min = min; bar.max = max; bar.step = 1; bar.setAttribute('aria-label', label); bar.oninput = () => d.set(Number(bar.value)); }
+  if (bar) { bar.type = 'range'; bar.min = min; bar.max = max; bar.step = by; bar.setAttribute('aria-label', label); bar.oninput = () => d.set(Number(bar.value)); }
   d.append(name, less, ...(bar ? [bar] : []), n, plus); paint(); return d;
 }
 

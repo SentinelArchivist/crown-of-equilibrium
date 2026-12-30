@@ -137,6 +137,12 @@ export const BUILD = {
       return [{ k: 'pick', skill: 'group', keep: true, grid: { rows, cols: who, plain: true, single: true, who: ['You', 'They'], note: 'Each number is how well that person would do.', cells: cells.map(l => l.map(n => [n, 0])) }, ask: worst ? 'Which plan is best for *whoever ends up worst off*?' : 'If everybody counts the same, which plan has the largest *total*?', why, options: rows.map((t, i) => ({ t, ok: i === k, say: `${why}${i !== k && i === (worst ? a[0] : b[0]) ? (worst ? ' That plan has the largest total, but look for the row whose lowest number is highest.' : ' That plan is best for the worst-off, but add up the whole row.') : ''}` })) }];
     }
   },
+  stakes(r) {
+    const [what, gain, bad] = r.pick([['A captain can sail tonight, before the storm has passed, or wait for morning', 'sailing tonight', 'the ship is lost'], ['A builder can open a bridge today, or test it for a month first', 'opening today', 'the bridge falls'], ['A healer can use a new medicine now, or finish the trials first', 'using it now', 'it harms the village']]), g = r.pick([1, 2, 3]), n = r.pick([10, 20, 25, 50]), loss = g * (n - 1), at = `1 in ${n}`;
+    const why = `At ${at}, the gains and losses cancel out: ${n - 1} good results at ${g} make ${loss}, and one bad result loses ${loss}.`;
+    return [{ k: 'pick', skill: 'stakes', ask: `${what}. If all goes well, ${gain} gains **${g}**. If ${bad}, it loses **${loss}**. How likely can that be before waiting is the better bet?`, why, hints: [`Imagine doing it ${n} times, with one bad result. What is won, and what is lost?`],
+      options: [[at, true, `Yes. ${why}`], ['1 in 2', false, `Far too likely. Half the time you would win ${g}, and half the time you would lose ${loss}. ${why}`], [`1 in ${n * 4}`, false, `It would have to be rarer than it needs to be. ${why}`]].map(([t, ok, say]) => ({ t, ok, say })) }];
+  },
   kinds(r) { return [sortCase(r.pick(CASES), 'kinds')]; },
   chain(r) { return [r.next() < .6 ? solvable() : stuck()]; },
   three() { return [{ k: 'three', skill: 'three', ask: 'Three rulers. Cross out beaten options until one ending is left.', make: () => makeThree(random(), TRIO, TRIO_OPTS) }]; },

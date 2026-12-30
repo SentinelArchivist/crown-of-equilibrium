@@ -1,5 +1,5 @@
 // Region 6: The Living Marsh. Evolutionary stability, facts, and values.
-import { say, panel } from '../engine/ui.js';
+import { say, panel, el } from '../engine/ui.js';
 import { sfx } from '../engine/audio.js';
 import { has, mark } from '../state.js';
 import { enter, refresh } from '../engine/world.js';
@@ -99,6 +99,7 @@ export async function forge() {
     pick('What does this small model show about the real race?', ['What *could* happen if carelessness pays, and that changing what pays can matter more than blaming people', 'Yes. Whether it pays in fact, and by how much, is a question for evidence. The report expects open research to shift it. You may ask how sure that is.'], [['That real companies are careless', 'We made up the numbers. They cannot tell us that.'], ['That nothing can be done', 'The second pool says the opposite.']], { skill: 'ess' }),
     oughtSort(random(), AI_SAYINGS),
     pick('The report\u2019s own authors guess anywhere from about 20 to about 70 percent for the danger. Two readers disagree about what to do. One says 20, the other 70. What should they find out first?', ['Whether they differ about the *odds*, or about how much risk is acceptable', 'Yes. If both would refuse a risk of even 20 percent, the argument about odds hardly matters. If not, it matters a great deal.'], [['Which of them is right about the odds', 'It would help. But they may agree on what to do at either number, or disagree even at the same one.'], ['Which of them is the better person', 'That will not end well.']], { skill: 'ought' }),
+    pick('Suppose that builders succeed, and the machine truly is kind and wise. It decides everything, and nobody can follow its reasons. Someone says: \u201cIt is good, so all is well.\u201d What has been left out?', ['Whether people should still be in charge of their own future. That is a question of values', 'Yes. \u201cIt behaves well\u201d is a fact about the machine. \u201cSo we should hand over to it\u201d needs a value as well. You may hold that value or not, but say it aloud. And ask how anybody would *check* that it is good.'], [['Nothing. Good results are all that matters', 'That is itself a value, and many people do not share it.'], ['Whether the machine is clever enough', 'We supposed that it is. The question is about us.']], { node: () => el('div', '', claimHtml('p_aligned')), skill: 'ought' }),
     pick('Two great powers make a deal on AI that suits them both. Before you call it *good*, what else must you ask?', ['Who was not at the table, and what the deal does to them', 'Yes. That is what broke Edda\u2019s bridge. Agreement among the powerful is not the same as right.'], [['Whether it is steady', 'A good question, but it is about whether the deal will *last*.'], ['Nothing. Both agreed', 'So did Pell and Quoll, about the waste.']], { skill: 'ought' }),
   ] });
   if (!r.won) return;

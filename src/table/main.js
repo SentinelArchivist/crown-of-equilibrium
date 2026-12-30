@@ -6,7 +6,7 @@ import { load as loadGame, state as game } from '../state.js';
 import { sender, isPhoneApple, isInstalled } from '../share.js';
 import { VERSION_NAME } from '../version.js';
 import { asGrid, endings, steady, kind, twins, alike, setPay } from '../theory/analyze.js';
-import { CLAIMS, KINDS, SOURCES } from '../content/ai2040.js';
+import { CLAIMS, KINDS, cite } from '../content/ai2040.js';
 import { EXAMPLES } from './examples.js';
 import { interview } from './ask.js';
 import { headline, findings, whatIf, WHATIFS, summary, startDeal, says, advice, firm, wording, low, NAMES } from './words.js';
@@ -45,11 +45,11 @@ function build() {
   page.append(el('h2', '', 'What if\u2026?'), el('p', 'note', 'Try a change, and see whether a better ending could last.')); add('ifs', 'div', 'bar'); add('deal', 'div'); add('dial', 'div'); add('after', 'div', 'after');
   page.append(el('h2', '', 'What this table cannot tell you'), el('p', '', rich('It shows what *follows* from your numbers. It cannot show that the numbers are right, that you listed every choice, or that nobody was left out. It cannot tell you what anybody *ought* to do. Those parts are yours.')));
 }
-const claim = id => { const c = CLAIMS.find(x => x.id === id); return `<p class="claim"><span class="label ${c.kind}">${KINDS[c.kind]}</span>${rich(c.text)} <span class="note">${SOURCES[c.src || 'plan']}, page ${c.page}</span></p>`; };
+const claim = id => { const c = CLAIMS.find(x => x.id === id); return `<p class="claim"><span class="label ${c.kind}">${KINDS[c.kind]}</span>${rich(c.text)} <span class="note">${cite(c)}</span></p>`; };
 function paint() {
   saved.now = t; keep(); parts.what.textContent = t.name || 'A situation'; parts.about.textContent = t.about; parts.about.hidden = !t.about;
   parts.cast.innerHTML = t.who.map((w, i) => `<b>${esc(w)}</b> can choose ${t.opts[i].map(o => `\u201c${esc(o)}\u201d`).join(' or ')}.`).join(' ');
-  parts.claims.hidden = !t.claims.length; parts.claims.open = false; parts.claims.innerHTML = t.claims.length ? `<summary>What the reports say about this</summary><p class="note">These claims bear on this view. They do not show that its numbers are right.</p>${t.claims.map(claim).join('')}` : '';
+  parts.claims.hidden = !t.claims.length; parts.claims.open = false; parts.claims.innerHTML = t.claims.length ? `<summary>What the sources say about this</summary><p class="note">These claims bear on this view. They do not show that its numbers are right.</p>${t.claims.map(claim).join('')}` : '';
   sliders(); numbers(); wonder();
 }
 /** Redraws everything that depends on the numbers, but leaves the sliders alone while one is moving. */

@@ -1,5 +1,5 @@
 // Made by tools/build-offline.mjs. Keeps the whole game on the device so it runs with no internet.
-const CACHE = 'crown-29cd5947495f';
+const CACHE = 'crown-629ed9c5960d';
 const FILES = [
  "./",
  "index.html",
@@ -20,12 +20,14 @@ const FILES = [
  "src/battle/more.js",
  "src/battle/votes.js",
  "src/content/ai2040.js",
+ "src/content/charter.js",
  "src/content/codex.js",
  "src/content/common.js",
  "src/content/crossroads.js",
  "src/content/exercises.js",
  "src/content/lab.js",
  "src/content/maps.js",
+ "src/content/plans.js",
  "src/content/practice.js",
  "src/content/region1.js",
  "src/content/region2.js",
@@ -35,6 +37,7 @@ const FILES = [
  "src/content/region6.js",
  "src/content/region7.js",
  "src/content/region8.js",
+ "src/content/region9.js",
  "src/content/regions.js",
  "src/engine/art.js",
  "src/engine/audio.js",
@@ -51,6 +54,7 @@ const FILES = [
  "src/table/main.js",
  "src/table/words.js",
  "src/theory/analyze.js",
+ "src/theory/bet.js",
  "src/theory/board.js",
  "src/theory/generate.js",
  "src/theory/prospect.js",

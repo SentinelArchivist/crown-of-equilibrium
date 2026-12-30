@@ -88,10 +88,11 @@ const TABS = {
     b.append(el('p', '', rich('**The Strategist\u2019s Table** is a separate tool. Describe any situation of your own, set what each ending is worth, and see what kind of game it is. Then ask \u201cwhat if?\u201d')), el('p', '', 'It uses ideas from all over this game, and it explains each one. You can use it at any time.'));
     const a = el('a', 'btn go', 'Open the Strategist\u2019s Table'); a.href = 'table.html'; b.append(a, el('p', 'note', 'Your progress is saved first. The table has a link that brings you back.')); save();
   },
+  Charter(b) { charterView(b, async () => { await writeCharter(); menu('Charter'); }); },
   Notes: notesTab,
   About(b) {
     b.append(el('p', '', rich('**The Crown of Equilibrium** was vibe-coded by Jeremy Kidd using Claude Code. It is exclusively for educational purposes and is not for commercialization.')),
-      el('p', '', rich('The game theory material is heavily inspired by the work of Martin Peterson in *An Introduction to Decision Theory*. The story, wording, puzzles, art, and music were made for this game. Points about AI come from *AI 2040* by the AI Futures Project and from the *International AI Safety Report 2026*, with page numbers so that you can check them. None of them has endorsed this game.')), el('p', '', 'It works offline, has no accounts, and sends nothing anywhere by itself.'), el('p', 'note', `Version ${esc(VERSION_NAME)}`));
+      el('p', '', rich('The game theory material is heavily inspired by the work of Martin Peterson in *An Introduction to Decision Theory*. The story, wording, puzzles, art, and music were made for this game. Points about AI come from *AI 2040* by the AI Futures Project, from the *International AI Safety Report 2026*, and from the website *A Pro-Human Path for AI* by the Future of Life Institute, saved in December 2026. Each claim says where it comes from, so that you can check it. None of them has endorsed this game.')), el('p', '', rich('**This game has a point of view.** It makes the strongest fair case that it can for keeping people in charge of powerful AI. It also gives the best arguments on the other side, says how firm each claim is, and marks its own numbers as invented. What you conclude is up to you.')), el('p', '', 'It works offline, has no accounts, and sends nothing anywhere by itself.'), el('p', 'note', `Version ${esc(VERSION_NAME)}`));
   },
 };
 let menuOpen = false;
@@ -105,7 +106,7 @@ async function menu(tab = 'Notebook') {
 function title() {
   setMode('title'); const t = el('section', 'title'), go = async road => { wake(); if (road) { reset(); state.road = road; } state.started = true; closeLayer(); enter(state.map, state.x, state.y, state.dir); setMode('world'); if (!has('intro')) toast('Arrow keys, touch pad, or tap where you want to go'); };
   /** A new game asks which road to take. Either one can be changed later, in Settings. */
-  const begin = async () => { wake(); go(await panel('Which road?', (b, close) => { const w = el('div', 'opts'); for (const [k, name, about] of [['short', 'The short road', 'Just enough game theory to follow one argument: why an AI race is so hard to stop, and what might stop it.'], ['full', 'The full journey', 'All of the game theory, region by region, with the questions about AI along the way.']]) { const x = button(name, () => close(k)); x.dataset.road = k; x.append(el('span', 'about', about)); w.append(x); } b.append(w, el('p', 'note', 'The full journey includes the short road. You can switch at any time, in Menu, Settings, and keep your progress.')); }, [])); };
+  const begin = async () => { wake(); go(await panel('Which road?', (b, close) => { const w = el('div', 'opts'); for (const [k, name, about] of [['short', 'The short road', 'Just enough game theory to follow one argument: why an AI race is so hard to stop, what might stop it, and why people should stay in charge.'], ['full', 'The full journey', 'All of the game theory, region by region, with the questions about AI along the way.']]) { const x = button(name, () => close(k)); x.dataset.road = k; x.append(el('span', 'about', about)); w.append(x); } b.append(w, el('p', 'note', 'The full journey includes the short road. You can switch at any time, in Menu, Settings, and keep your progress.')); }, [])); };
   t.append(el('h1', '', 'The Crown of Equilibrium'), el('p', '', 'Two kingdoms race to wake a mind greater than their own. Learn why clever people walk into disaster together, and what might stop them.'));
   const o = el('div', 'opts'); if (state.started) o.append(button('Continue', () => go(), 'btn go'), button('Start again', async () => { const y = await ask('', 'Start again? This erases your progress on this device.', ['Keep my progress', 'Erase it and start again']); if (y) begin(); else title(); })); else o.append(button('Begin', begin, 'btn go'));
   t.append(o); if (isPhoneApple() && !isInstalled()) t.append(el('p', 'model', rich('**To install on your iPhone:** in Safari, tap the Share button, then **Add to Home Screen**. Then play from the new icon, because progress made here may not carry over.')));
@@ -122,6 +123,7 @@ function frame(now) {
   else { world.map || enterTitle(); world.time += dt; world.hero.px = 136; world.hero.py = 60; draw(g, W, H); }
   requestAnimationFrame(frame);
 }
+import { charterView, writeCharter } from './content/charter.js';
 import { MAPS } from './content/maps.js';
 
 function enterTitle() { world.id = 'overlook'; world.map = MAPS.overlook; world.things = [{ look: 'forge', x: 6, y: 2, w: 4, h: 2 }]; }

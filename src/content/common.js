@@ -7,7 +7,7 @@ import { gridView } from '../battle/gridview.js';
 import { rankView } from '../battle/votes.js';
 import { GRIDS, CODEX } from './codex.js';
 import { EXERCISES, QUIZ } from './exercises.js';
-import { CLAIMS, KINDS, SOURCES } from './ai2040.js';
+import { CLAIMS, KINDS, cite } from './ai2040.js';
 import { BUILD, random } from './practice.js';
 import { nextSkill } from '../learning/skills.js';
 
@@ -59,11 +59,11 @@ export async function explain(id) {
   }, ['Done']);
   state.answers[id] = { text, met }; save();
 }
-export const claimHtml = id => { const c = CLAIMS.find(x => x.id === id); return `<p class="claim"><span class="label ${c.kind}">${KINDS[c.kind]}</span>${rich(c.text)} <span class="note">${SOURCES[c.src || 'plan']}, page ${c.page}</span></p>`; };
+export const claimHtml = id => { const c = CLAIMS.find(x => x.id === id); return `<p class="claim"><span class="label ${c.kind}">${KINDS[c.kind]}</span>${rich(c.text)} <span class="note">${cite(c)}</span></p>`; };
 /* ---------- wandering practice ---------- */
 function unlocked() {
   const s = ['read', 'reply']; if (has('sealRoad')) s.push('dominant'); if (has('sealRiver')) s.push('dilemma', 'talk'); if (has('mirror')) s.push('mirror');
-  for (const [f, k] of [['hall', 'kinds'], ['chain', 'chain'], ['crowns', 'three'], ['pot', 'turns'], ['stones', 'minimax'], ['war', 'mix'], ['moss', 'nash'], ['stagh', 'trust'], ['carts', 'names'], ['grove', 'both'], ['bargain', 'bargain'], ['contract', 'repeat'], ['rats', 'ess'], ['edda', 'ought'], ['loop', 'vote'], ['rules', 'rules'], ['chair', 'group'], ['sure', 'same'], ['tiny', 'risks'], ['ring', 'pulls']]) if (has(f)) s.push(k);
+  for (const [f, k] of [['hall', 'kinds'], ['chain', 'chain'], ['crowns', 'three'], ['pot', 'turns'], ['stones', 'minimax'], ['war', 'mix'], ['moss', 'nash'], ['stagh', 'trust'], ['carts', 'names'], ['grove', 'both'], ['bargain', 'bargain'], ['contract', 'repeat'], ['rats', 'ess'], ['edda', 'ought'], ['loop', 'vote'], ['rules', 'rules'], ['chair', 'group'], ['sure', 'same'], ['tiny', 'risks'], ['ring', 'pulls'], ['bet', 'stakes']]) if (has(f)) s.push(k);
   return s;
 }
 export function practicePhases(skills = unlocked()) {

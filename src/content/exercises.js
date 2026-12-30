@@ -224,4 +224,16 @@ export const QUIZ = {
     { ask: 'One doctor says: \u201c95 people in 100 recover.\u201d Another says: \u201c5 people in 100 do not.\u201d How do the two cures differ?', options: ['The first is better', 'The second is better', 'It depends on the doctor', 'They do not differ'], ok: 3 },
     { ask: 'Nearly everybody is fooled by a certain question. What does that show about whether we *ought* to be?', options: ['That being fooled is reasonable', 'That nobody could learn to do better', 'Nothing by itself, because \u201cdo\u201d is not \u201cshould\u201d', 'That the question is unfair'], ok: 2 },
   ],
+  before9: [
+    { ask: 'Two countries both want to stop a dangerous race. Neither can see what the other is doing. What is most likely to stand in their way?', options: ['One of them must be wicked', 'Each fears that the other will go on in secret', 'They do not really want to stop', 'Stopping would make both of them worse off'], ok: 1 },
+    { ask: 'A builder says: “Each of my towers has a 1 in 10 chance of falling on the town.” Ten builders say the same. How likely is it that at least one tower falls?', options: ['About 10 in 100', 'Certain', 'About 65 in 100', 'About 20 in 100'], ok: 2 },
+    { ask: 'Sailing tonight gets you there one day sooner. A storm might sink the ship. What do you gain by sailing tonight, if all goes well?', options: ['The whole journey', 'One day', 'Nothing', 'It cannot be known'], ok: 1 },
+    { ask: '“This machine always behaves well. *So people no longer need to be in charge of it.*” What is missing?', options: ['Nothing', 'More examples of good behavior', 'A reason to think that being in charge matters only when things go badly', 'A faster machine'], ok: 2 },
+  ],
+  after9: [
+    { ask: 'Two firms want to end a price war that is ruining both. Neither can see the other\u2019s new prices until weeks later. What would help the most?', options: ['A warmer handshake', 'A way for each to see the other\u2019s prices at once', 'A new owner for one of them', 'Waiting until both are poorer'], ok: 1 },
+    { ask: 'A lock has a 1 in 5 chance of failing. A town has four such locks, and one failure floods it. How likely is a flood?', options: ['About 59 in 100', 'About 20 in 100', 'Certain', 'About 5 in 100'], ok: 0 },
+    { ask: 'A new bridge can open today, or in a month, after tests. If it falls, nobody can undo it. What does opening today add, if all goes well?', options: ['A bridge that would not exist otherwise', 'Nothing', 'A safer bridge', 'One month of use'], ok: 3 },
+    { ask: '“The council is wise and kind. *So nobody should be able to vote it out.*” What kind of step is that?', options: ['A sum that is wrong', 'A leap from a fact to a claim about what ought to be', 'A sound conclusion', 'A guess about the future'], ok: 1 },
+  ],
 };

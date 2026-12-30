@@ -28,6 +28,7 @@ export const SKILLS = {
   same: { name: 'Spotting the same choice twice' },
   risks: { name: 'Small risks, many times' },
   pulls: { name: 'Naming the pull on a choice' },
+  stakes: { name: 'Weighing a bet you cannot take back' },
 };
 const MIN = 60e3, DAY = 864e5;
 export const GAPS = [0, 10 * MIN, DAY, 3 * DAY, 7 * DAY, 21 * DAY];
